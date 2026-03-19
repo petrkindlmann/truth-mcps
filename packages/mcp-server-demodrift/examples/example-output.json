@@ -1,0 +1,45 @@
+{
+  "screenshots": [
+    {
+      "url": "https://acme.com/images/dashboard-hero.png",
+      "pageUrl": "https://acme.com",
+      "isProductScreenshot": true,
+      "staleness": "definitely-stale",
+      "confidence": 0.92,
+      "explanation": "Screenshot shows horizontal tab navigation at the top. Current product uses a vertical sidebar. Overall layout has changed significantly.",
+      "currentProductBase64": "<base64-encoded PNG of current product state>"
+    },
+    {
+      "url": "https://acme.com/images/analytics-feature.png",
+      "pageUrl": "https://acme.com/features",
+      "isProductScreenshot": true,
+      "staleness": "definitely-stale",
+      "confidence": 0.88,
+      "explanation": "Screenshot shows a feature called 'Insights' in the nav. Current product shows 'Analytics'. The chart style and color scheme have also changed.",
+      "currentProductBase64": "<base64-encoded PNG of current product state>"
+    },
+    {
+      "url": "https://acme.com/images/settings-teams.png",
+      "pageUrl": "https://acme.com/features/teams",
+      "isProductScreenshot": true,
+      "staleness": "likely-stale",
+      "confidence": 0.71,
+      "explanation": "Layout is similar but the header design has changed. The 'Invite' button is now labeled 'Add Member'.",
+      "currentProductBase64": "<base64-encoded PNG of current product state>"
+    },
+    {
+      "url": "https://acme.com/images/team-photo.jpg",
+      "pageUrl": "https://acme.com/about",
+      "isProductScreenshot": false,
+      "staleness": "current",
+      "confidence": 0.99,
+      "explanation": "Not a product screenshot. This is a team photo."
+    }
+  ],
+  "summary": {
+    "total": 3,
+    "current": 0,
+    "likelyStale": 1,
+    "definitelyStale": 2
+  }
+}

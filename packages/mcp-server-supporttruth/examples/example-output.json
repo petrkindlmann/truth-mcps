@@ -1,0 +1,67 @@
+{
+  "helpcenterUrl": "https://help.acme.com",
+  "pricingUrl": "https://acme.com/pricing",
+  "articlesScanned": 48,
+  "articlesWithIssues": 12,
+  "issuesByType": {
+    "wrong-plan-name": 5,
+    "removed-feature": 3,
+    "wrong-steps": 2,
+    "stale-screenshot": 1,
+    "wrong-price": 1
+  },
+  "topPriority": [
+    {
+      "url": "https://help.acme.com/articles/export-data",
+      "title": "How to Export Your Data",
+      "estimatedTraffic": "high",
+      "overallSeverity": "critical",
+      "issues": [
+        {
+          "type": "removed-feature",
+          "severity": "critical",
+          "articleSays": "Click the Export button in the top-right corner of the Dashboard",
+          "currentTruth": "Export was moved to Settings > Data Management",
+          "detail": "The described UI location no longer exists. Users following these steps will not find the export button."
+        }
+      ]
+    },
+    {
+      "url": "https://help.acme.com/articles/upgrade-plan",
+      "title": "How to Upgrade Your Plan",
+      "estimatedTraffic": "high",
+      "overallSeverity": "critical",
+      "issues": [
+        {
+          "type": "wrong-plan-name",
+          "severity": "critical",
+          "articleSays": "To upgrade to the Pro plan, go to Settings > Billing",
+          "currentTruth": "The plan was renamed from 'Pro' to 'Growth' 3 months ago",
+          "detail": "Article references old plan name. Users looking for 'Pro' in billing settings won't find it."
+        },
+        {
+          "type": "wrong-price",
+          "severity": "critical",
+          "articleSays": "The Pro plan costs $29/month",
+          "currentTruth": "Pricing page shows Growth plan at $49/month",
+          "detail": "Both the name and price are outdated."
+        }
+      ]
+    },
+    {
+      "url": "https://help.acme.com/articles/team-management",
+      "title": "Managing Your Team",
+      "estimatedTraffic": "medium",
+      "overallSeverity": "warning",
+      "issues": [
+        {
+          "type": "wrong-steps",
+          "severity": "warning",
+          "articleSays": "Click 'Invite' in the top bar to add a team member",
+          "currentTruth": "Button was relabeled to 'Add Member' and moved to the sidebar",
+          "detail": "Steps will confuse users but the feature still exists."
+        }
+      ]
+    }
+  ]
+}

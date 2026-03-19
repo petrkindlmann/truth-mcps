@@ -1,0 +1,66 @@
+{
+  "plans": [
+    [
+      {
+        "planName": "Pro",
+        "source": "pricing-page",
+        "sourceUrl": "https://acme.com/pricing",
+        "price": "$49/mo",
+        "currency": "USD",
+        "billingPeriod": "monthly",
+        "limits": { "seats": "15", "api_calls": "10000", "storage": "50GB" },
+        "features": ["Advanced analytics", "Custom domains", "Priority support"]
+      },
+      {
+        "planName": "Professional",
+        "source": "help-docs",
+        "sourceUrl": "https://help.acme.com/plans",
+        "price": "$49/mo",
+        "limits": { "seats": "10", "storage": "unlimited" },
+        "features": ["Advanced analytics", "Custom domains", "Priority support", "SSO"]
+      },
+      {
+        "planName": "Pro",
+        "source": "stripe",
+        "sourceUrl": "https://dashboard.stripe.com/products/prod_ABC123",
+        "price": "$49/mo",
+        "currency": "USD",
+        "billingPeriod": "monthly",
+        "limits": { "max_seats": "15", "api_limit": "15000" },
+        "features": []
+      }
+    ]
+  ],
+  "conflicts": [
+    {
+      "planName": "Pro",
+      "field": "name",
+      "severity": "warning",
+      "values": [
+        { "source": "pricing-page", "sourceUrl": "https://acme.com/pricing", "value": "Pro" },
+        { "source": "help-docs", "sourceUrl": "https://help.acme.com/plans", "value": "Professional" }
+      ],
+      "explanation": "Plan name inconsistency: pricing-page calls it \"Pro\", help-docs calls it \"Professional\"."
+    },
+    {
+      "planName": "Pro",
+      "field": "seats",
+      "severity": "critical",
+      "values": [
+        { "source": "pricing-page", "sourceUrl": "https://acme.com/pricing", "value": "15" },
+        { "source": "help-docs", "sourceUrl": "https://help.acme.com/plans", "value": "10" }
+      ],
+      "explanation": "Limit mismatch for \"Pro\" seats: pricing-page says \"15\", help-docs says \"10\"."
+    },
+    {
+      "planName": "Pro",
+      "field": "storage",
+      "severity": "critical",
+      "values": [
+        { "source": "pricing-page", "sourceUrl": "https://acme.com/pricing", "value": "50GB" },
+        { "source": "help-docs", "sourceUrl": "https://help.acme.com/plans", "value": "unlimited" }
+      ],
+      "explanation": "Limit mismatch for \"Pro\" storage: pricing-page says \"50GB\", help-docs says \"unlimited\"."
+    }
+  ]
+}

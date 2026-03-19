@@ -1,0 +1,410 @@
+import { z } from "zod";
+import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
+import {
+  crawlMultiple,
+  crawlSurface,
+  extractClaims,
+  resolveEntities,
+  findConflicts,
+  scoreSeverity,
+  toJSON,
+  llm,
+  cleanJsonResponse,
+  type AuditReport,
+  type Claim,
+  type ClaimChange,
+  type Surface,
+} from "@truth-mcps/core";
+
+export function registerTools(server: McpServer): void {
+  // Tool 1: lint_launch
+  server.tool(
+    "lint_launch",
+    "Audit consistency across multiple customer-facing URLs. Crawls 2-10 pages, extracts verifiable claims, and finds where they disagree.",
+    {
+      urls: z
+        .array(z.string().url())
+        .min(2)
+        .max(10)
+        .describe("2-10 public URLs to audit for consistency"),
+      focus: z
+        .enum(["all", "pricing", "features", "dates"])
+        .default("all")
+        .describe("Focus area for the audit"),
+    },
+    async ({ urls, focus }) => {
+      try {
+        const report = await runAudit(urls, focus);
+        return {
+          content: [{ type: "text" as const, text: toJSON(report) }],
+        };
+      } catch (error) {
+        return {
+          content: [
+            {
+              type: "text" as const,
+              text: `Error: ${error instanceof Error ? error.message : String(error)}`,
+            },
+          ],
+          isError: true,
+        };
+      }
+    },
+  );
+
+  // Tool 2: compare_surfaces
+  server.tool(
+    "compare_surfaces",
+    "Compare two specific URLs for claim-level consistency.",
+    {
+      url_a: z.string().url().describe("First URL to compare"),
+      url_b: z.string().url().describe("Second URL to compare"),
+    },
+    async ({ url_a, url_b }) => {
+      try {
+        const report = await runAudit([url_a, url_b], "all");
+        return {
+          content: [{ type: "text" as const, text: toJSON(report) }],
+        };
+      } catch (error) {
+        return {
+          content: [
+            {
+              type: "text" as const,
+              text: `Error: ${error instanceof Error ? error.message : String(error)}`,
+            },
+          ],
+          isError: true,
+        };
+      }
+    },
+  );
+
+  // Tool 3: extract_claims
+  server.tool(
+    "extract_claims",
+    "Extract all verifiable claims from a single URL.",
+    {
+      url: z.string().url().describe("URL to extract claims from"),
+    },
+    async ({ url }) => {
+      try {
+        const surface = await crawlSurface(url);
+        const claims = await extractClaims(surface);
+
+        return {
+          content: [
+            {
+              type: "text" as const,
+              text: JSON.stringify(claims, null, 2),
+            },
+          ],
+        };
+      } catch (error) {
+        return {
+          content: [
+            {
+              type: "text" as const,
+              text: `Error: ${error instanceof Error ? error.message : String(error)}`,
+            },
+          ],
+          isError: true,
+        };
+      }
+    },
+  );
+
+  // Tool 4: compare_claims
+  server.tool(
+    "compare_claims",
+    "Compare old vs new version of a page and explain what claims changed. Use two different URLs representing before/after states.",
+    {
+      before_url: z
+        .string()
+        .url()
+        .describe("URL representing the 'before' state"),
+      after_url: z
+        .string()
+        .url()
+        .describe("URL representing the 'after' state"),
+    },
+    async ({ before_url, after_url }) => {
+      try {
+        const [beforeSurface, afterSurface] = await Promise.all([
+          crawlSurface(before_url),
+          crawlSurface(after_url),
+        ]);
+
+        let [beforeClaims, afterClaims] = await Promise.all([
+          extractClaims(beforeSurface),
+          extractClaims(afterSurface),
+        ]);
+
+        // Resolve entities across both sets for consistent topic matching
+        const allClaims = await resolveEntities([
+          ...beforeClaims,
+          ...afterClaims,
+        ]);
+        beforeClaims = allClaims.filter(
+          (c) => c.surfaceUrl === before_url,
+        );
+        afterClaims = allClaims.filter(
+          (c) => c.surfaceUrl === after_url,
+        );
+
+        const changes = await diffClaims(beforeClaims, afterClaims);
+
+        return {
+          content: [
+            {
+              type: "text" as const,
+              text: JSON.stringify(changes, null, 2),
+            },
+          ],
+        };
+      } catch (error) {
+        return {
+          content: [
+            {
+              type: "text" as const,
+              text: `Error: ${error instanceof Error ? error.message : String(error)}`,
+            },
+          ],
+          isError: true,
+        };
+      }
+    },
+  );
+}
+
+async function runAudit(
+  urls: string[],
+  focus: string,
+): Promise<AuditReport> {
+  // 1. Crawl all surfaces
+  const surfaces = await crawlMultiple(urls);
+
+  if (surfaces.length < 2) {
+    throw new Error(
+      `Need at least 2 successfully crawled surfaces, got ${surfaces.length}`,
+    );
+  }
+
+  // Build surface type lookup for severity scorer
+  const surfaceTypes = new Map<string, Surface["type"]>();
+  for (const s of surfaces) {
+    surfaceTypes.set(s.url, s.type);
+  }
+
+  // 2. Extract claims from each surface
+  let allClaims: Claim[] = [];
+  for (const surface of surfaces) {
+    const claims = await extractClaims(surface);
+    allClaims.push(...claims);
+  }
+
+  // 3. Filter by focus area
+  if (focus !== "all") {
+    const focusTypeMap: Record<string, string[]> = {
+      pricing: ["price", "limit"],
+      features: ["feature", "commitment"],
+      dates: ["date"],
+    };
+    const allowedTypes = focusTypeMap[focus] ?? [];
+    if (allowedTypes.length > 0) {
+      allClaims = allClaims.filter((c) => allowedTypes.includes(c.type));
+    }
+  }
+
+  // 4. Resolve entities
+  allClaims = await resolveEntities(allClaims);
+
+  // 5. Find conflicts
+  let conflicts = await findConflicts(allClaims);
+
+  // 6. Re-score severity with surface type context
+  conflicts = conflicts.map((c) => ({
+    ...c,
+    severity: scoreSeverity(c, surfaceTypes),
+  }));
+
+  // 7. Build report
+  const report: AuditReport = {
+    id: `audit_${Date.now()}`,
+    createdAt: new Date().toISOString(),
+    surfaces: surfaces.map((s) => ({
+      ...s,
+      rawText: "", // Don't include raw text in report
+      rawHtml: "", // Don't include raw HTML in report
+    })),
+    claims: allClaims,
+    conflicts,
+    summary: {
+      surfacesScanned: surfaces.length,
+      claimsExtracted: allClaims.length,
+      conflictsFound: conflicts.length,
+      contradictions: conflicts.filter((c) => c.kind === "contradiction").length,
+      coverageGaps: conflicts.filter((c) => c.kind === "coverage-gap").length,
+      critical: conflicts.filter((c) => c.severity === "critical").length,
+      warning: conflicts.filter((c) => c.severity === "warning").length,
+      info: conflicts.filter((c) => c.severity === "info").length,
+    },
+  };
+
+  return report;
+}
+
+async function diffClaims(
+  before: Claim[],
+  after: Claim[],
+): Promise<ClaimChange[]> {
+  const changes: ClaimChange[] = [];
+
+  // Group by topic to handle multiple claims per topic
+  const beforeByTopic = new Map<string, Claim[]>();
+  for (const c of before) {
+    const existing = beforeByTopic.get(c.topic) ?? [];
+    existing.push(c);
+    beforeByTopic.set(c.topic, existing);
+  }
+
+  const afterByTopic = new Map<string, Claim[]>();
+  for (const c of after) {
+    const existing = afterByTopic.get(c.topic) ?? [];
+    existing.push(c);
+    afterByTopic.set(c.topic, existing);
+  }
+
+  const allTopics = new Set([
+    ...beforeByTopic.keys(),
+    ...afterByTopic.keys(),
+  ]);
+
+  // Collect changed pairs for LLM classification
+  const changedPairs: {
+    topic: string;
+    before: Claim;
+    after: Claim;
+  }[] = [];
+
+  for (const topic of allTopics) {
+    const beforeClaims = beforeByTopic.get(topic);
+    const afterClaims = afterByTopic.get(topic);
+
+    if (!beforeClaims) {
+      for (const claim of afterClaims!) {
+        changes.push({
+          topic,
+          type: "added",
+          after: claim,
+          explanation: `New claim "${claim.text}" was added.`,
+        });
+      }
+    } else if (!afterClaims) {
+      for (const claim of beforeClaims) {
+        changes.push({
+          topic,
+          type: "removed",
+          before: claim,
+          explanation: `Claim "${claim.text}" was removed.`,
+        });
+      }
+    } else {
+      // Compare all claims in each group
+      for (const b of beforeClaims) {
+        // Find the most similar after-claim
+        const matchingAfter = afterClaims.find((a) => a.text === b.text);
+        if (!matchingAfter) {
+          // Text changed — collect for LLM classification
+          const bestMatch = afterClaims[0]!;
+          changedPairs.push({ topic, before: b, after: bestMatch });
+        }
+      }
+    }
+  }
+
+  // Classify changes using LLM in one batch call
+  if (changedPairs.length > 0) {
+    const classifications = await classifyChanges(changedPairs);
+    for (let i = 0; i < changedPairs.length; i++) {
+      const pair = changedPairs[i]!;
+      const classification = classifications[i] ?? "changed";
+      changes.push({
+        topic: pair.topic,
+        type: classification,
+        before: pair.before,
+        after: pair.after,
+        explanation: `Changed from "${pair.before.text}" to "${pair.after.text}".`,
+      });
+    }
+  }
+
+  return changes;
+}
+
+const ClassifySchema = z.object({
+  classifications: z.array(
+    z.object({
+      index: z.number(),
+      type: z.enum([
+        "strengthened",
+        "weakened",
+        "made-vaguer",
+        "made-more-specific",
+        "changed",
+      ]),
+    }),
+  ),
+});
+
+async function classifyChanges(
+  pairs: { topic: string; before: Claim; after: Claim }[],
+): Promise<ClaimChange["type"][]> {
+  const pairList = pairs
+    .map(
+      (p, i) =>
+        `${i + 1}. Topic: "${p.topic}"\n   Before: "${p.before.text}"\n   After: "${p.after.text}"`,
+    )
+    .join("\n\n");
+
+  const prompt = `For each pair of claims below, classify how the claim changed from "before" to "after":
+
+${pairList}
+
+Classification types:
+- "strengthened": A limit/value increased, a guarantee was added, commitment became firmer
+- "weakened": A limit/value decreased, a guarantee was removed, commitment became softer
+- "made-vaguer": Specific details were removed (e.g., "10 seats" → "multiple seats")
+- "made-more-specific": Vague claim became specific (e.g., "multiple seats" → "10 seats")
+- "changed": General change that doesn't fit the above categories
+
+Respond with valid JSON only:
+{"classifications": [{"index": 1, "type": "strengthened"}, ...]}`;
+
+  try {
+    const response = await llm(prompt, {
+      json: true,
+      system:
+        "You are a precise claim change classifier. Output valid JSON only.",
+    });
+
+    const parsed = ClassifySchema.parse(
+      JSON.parse(cleanJsonResponse(response)),
+    );
+
+    // Map back to ordered results
+    const result: ClaimChange["type"][] = new Array(pairs.length).fill(
+      "changed",
+    );
+    for (const c of parsed.classifications) {
+      const idx = c.index - 1;
+      if (idx >= 0 && idx < pairs.length) {
+        result[idx] = c.type;
+      }
+    }
+    return result;
+  } catch {
+    // Fallback: return "changed" for all
+    return pairs.map(() => "changed");
+  }
+}

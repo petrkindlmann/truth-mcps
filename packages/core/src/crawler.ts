@@ -1,0 +1,235 @@
+import { chromium, type Browser, type Page } from "playwright";
+import type { Surface } from "./types.js";
+
+let browser: Browser | null = null;
+
+async function getBrowser(): Promise<Browser> {
+  if (!browser || !browser.isConnected()) {
+    browser = await chromium.launch({ headless: true });
+  }
+  return browser;
+}
+
+export async function closeBrowser(): Promise<void> {
+  if (browser) {
+    await browser.close();
+    browser = null;
+  }
+}
+
+function guessSurfaceType(url: string): Surface["type"] {
+  const u = url.toLowerCase();
+  if (u.includes("pricing")) return "pricing";
+  if (
+    u.includes("changelog") ||
+    u.includes("updates") ||
+    u.includes("whats-new")
+  )
+    return "changelog";
+  if (
+    u.includes("help") ||
+    u.includes("support") ||
+    u.includes("helpcenter") ||
+    u.includes("help-center")
+  )
+    return "helpcenter";
+  if (u.includes("docs") || u.includes("documentation")) return "docs";
+  if (u.includes("app.") || u.includes("dashboard")) return "app";
+  if (
+    u.includes("blog") ||
+    u.includes("landing") ||
+    u.includes("features") ||
+    u.includes("product")
+  )
+    return "marketing";
+  return "other";
+}
+
+async function getPageText(page: Page): Promise<string> {
+  return page.evaluate(
+    // @ts-expect-error -- `document` exists in the browser evaluate context
+    () => (document.body?.innerText as string) ?? "",
+  );
+}
+
+/**
+ * Expand hidden content on a page:
+ * - Click elements with aria-expanded="false"
+ * - Click buttons/links matching "see more", "show all", "view all", "expand", etc.
+ * - Toggle pricing period switches (monthly/annual)
+ *
+ * Returns array of { stateLabel, text } for each distinct state captured.
+ */
+async function expandPageStates(page: Page): Promise<{ stateLabel: string; text: string }[]> {
+  const states: { stateLabel: string; text: string }[] = [];
+
+  // 1. Expand all collapsed accordions/sections
+  try {
+    const expandables = await page.$$('[aria-expanded="false"]');
+    for (const el of expandables.slice(0, 20)) {
+      try {
+        await el.click();
+        await page.waitForTimeout(300);
+      } catch {
+        // Element might not be clickable
+      }
+    }
+
+    // Also try common "expand" buttons
+    const expandPatterns = [
+      "text=/see (all|more)/i",
+      "text=/show (all|more)/i",
+      "text=/view (all|more)/i",
+      "text=/expand/i",
+      "text=/compare (all )?plans/i",
+      "text=/all features/i",
+      "text=/full (list|details)/i",
+    ];
+
+    for (const pattern of expandPatterns) {
+      try {
+        const buttons = await page.$$(pattern);
+        for (const btn of buttons.slice(0, 5)) {
+          try {
+            await btn.click();
+            await page.waitForTimeout(300);
+          } catch {
+            // Ignore click failures
+          }
+        }
+      } catch {
+        // Pattern match failures
+      }
+    }
+
+    const expandedText = await getPageText(page);
+    states.push({ stateLabel: "expanded", text: expandedText });
+  } catch {
+    // Expansion failed, continue
+  }
+
+  // 2. Toggle pricing period switches (monthly ↔ annual)
+  const togglePatterns = [
+    "text=/annual/i",
+    "text=/yearly/i",
+    "text=/year/i",
+    "text=/month/i",
+    "text=/monthly/i",
+  ];
+
+  for (const pattern of togglePatterns) {
+    try {
+      const toggles = await page.$$(pattern);
+      for (const toggle of toggles.slice(0, 3)) {
+        // Only click if it looks like a toggle/tab/button (not just any text)
+        const tagName = await toggle.evaluate(
+          // @ts-expect-error -- runs in browser context
+          (el: Element) => el.tagName.toLowerCase(),
+        );
+        const role = await toggle.getAttribute("role");
+        const isInteractive =
+          tagName === "button" ||
+          tagName === "a" ||
+          tagName === "input" ||
+          tagName === "label" ||
+          role === "tab" ||
+          role === "switch" ||
+          role === "radio" ||
+          role === "button";
+
+        if (!isInteractive) continue;
+
+        const label = await toggle.textContent();
+        try {
+          await toggle.click();
+          await page.waitForTimeout(500);
+
+          const toggledText = await getPageText(page);
+          states.push({
+            stateLabel: `toggle: ${(label ?? "unknown").trim().slice(0, 40)}`,
+            text: toggledText,
+          });
+        } catch {
+          // Toggle click failed
+        }
+        break; // Only toggle once per pattern
+      }
+    } catch {
+      // Pattern not found
+    }
+  }
+
+  return states;
+}
+
+export async function crawlSurface(
+  url: string,
+  type?: Surface["type"],
+): Promise<Surface> {
+  const b = await getBrowser();
+  const page = await b.newPage({
+    userAgent:
+      "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
+  });
+
+  try {
+    await page.goto(url, { waitUntil: "networkidle", timeout: 30_000 });
+
+    const title = await page.title();
+    const rawText = await getPageText(page);
+    const rawHtml = await page.content();
+
+    // Expand interactive elements and capture additional states
+    const stateTexts = await expandPageStates(page);
+
+    // Deduplicate states that didn't produce new text
+    const uniqueStates = stateTexts.filter(
+      (s) => s.text.length > rawText.length * 0.05 && s.text !== rawText,
+    );
+
+    return {
+      url,
+      type: type ?? guessSurfaceType(url),
+      title,
+      crawledAt: new Date().toISOString(),
+      rawText,
+      rawHtml,
+      stateTexts: uniqueStates.length > 0 ? uniqueStates : undefined,
+    };
+  } finally {
+    await page.close();
+  }
+}
+
+/**
+ * Crawls multiple URLs. Continues on failure — failed URLs are skipped
+ * and errors are logged to stderr. Returns surfaces for all successful crawls.
+ */
+export async function crawlMultiple(urls: string[]): Promise<Surface[]> {
+  const results: Surface[] = [];
+  for (const url of urls) {
+    try {
+      results.push(await crawlSurface(url));
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : String(err);
+      process.stderr.write(`Warning: failed to crawl ${url}: ${msg}\n`);
+    }
+  }
+  return results;
+}
+
+export async function captureScreenshot(url: string): Promise<Buffer> {
+  const b = await getBrowser();
+  const page = await b.newPage({
+    userAgent:
+      "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
+  });
+
+  try {
+    await page.goto(url, { waitUntil: "networkidle", timeout: 30_000 });
+    const screenshot = await page.screenshot({ fullPage: true, type: "png" });
+    return Buffer.from(screenshot);
+  } finally {
+    await page.close();
+  }
+}

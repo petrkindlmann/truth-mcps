@@ -1,0 +1,68 @@
+{
+  "id": "audit_20260319_001",
+  "createdAt": "2026-03-19T14:22:00Z",
+  "summary": {
+    "surfacesScanned": 3,
+    "claimsExtracted": 34,
+    "conflictsFound": 4,
+    "contradictions": 3,
+    "coverageGaps": 1,
+    "critical": 2,
+    "warning": 1,
+    "info": 1
+  },
+  "surfaces": [
+    { "url": "https://acme.com/pricing", "type": "pricing", "title": "Pricing - Acme", "crawledAt": "2026-03-19T14:21:02Z", "rawText": "", "rawHtml": "" },
+    { "url": "https://help.acme.com/billing-and-plans", "type": "helpcenter", "title": "Billing & Plans - Acme Help", "crawledAt": "2026-03-19T14:21:08Z", "rawText": "", "rawHtml": "" },
+    { "url": "https://acme.com/changelog", "type": "changelog", "title": "Changelog - Acme", "crawledAt": "2026-03-19T14:21:12Z", "rawText": "", "rawHtml": "" }
+  ],
+  "conflicts": [
+    {
+      "id": "conflict_a1b2c3d4",
+      "topic": "pro-plan-seat-limit",
+      "severity": "critical",
+      "kind": "contradiction",
+      "claims": [
+        { "id": "claim_e5f6g7h8", "surfaceUrl": "https://acme.com/pricing", "text": "Up to 10 team members", "topic": "pro-plan-seat-limit", "type": "limit", "confidence": 0.95, "subject": "Pro plan", "speaker": "company", "temporalContext": "current" },
+        { "id": "claim_i9j0k1l2", "surfaceUrl": "https://help.acme.com/billing-and-plans", "text": "The Pro plan supports up to 15 collaborators", "topic": "pro-plan-seat-limit", "type": "limit", "confidence": 0.92, "subject": "Pro plan", "speaker": "company", "temporalContext": "current" }
+      ],
+      "explanation": "Pricing page says Pro plan allows 10 team members. Help docs say 15 collaborators.",
+      "recommendation": "Verify the actual enforced limit in your billing system. Update whichever surface is wrong."
+    },
+    {
+      "id": "conflict_m3n4o5p6",
+      "topic": "pro-plan-api-limit",
+      "severity": "critical",
+      "kind": "contradiction",
+      "claims": [
+        { "id": "claim_q7r8s9t0", "surfaceUrl": "https://acme.com/pricing", "text": "10,000 API calls/month", "topic": "pro-plan-api-limit", "type": "limit", "confidence": 0.94, "subject": "Pro plan", "speaker": "company", "temporalContext": "current" },
+        { "id": "claim_u1v2w3x4", "surfaceUrl": "https://acme.com/changelog", "text": "Pro plan now includes 15,000 API calls per month", "topic": "pro-plan-api-limit", "type": "limit", "confidence": 0.91, "subject": "Pro plan", "speaker": "company", "temporalContext": "current" }
+      ],
+      "explanation": "Changelog announced an API limit increase to 15,000 but pricing page still shows 10,000.",
+      "recommendation": "Update pricing page to 15,000 if the change shipped, or correct the changelog if it hasn't."
+    },
+    {
+      "id": "conflict_y5z6a7b8",
+      "topic": "free-trial-duration",
+      "severity": "warning",
+      "kind": "contradiction",
+      "claims": [
+        { "id": "claim_c9d0e1f2", "surfaceUrl": "https://acme.com/pricing", "text": "Start your 14-day free trial", "topic": "free-trial-duration", "type": "policy", "confidence": 0.97, "subject": "Free trial", "speaker": "company", "temporalContext": "current" },
+        { "id": "claim_g3h4i5j6", "surfaceUrl": "https://help.acme.com/billing-and-plans", "text": "Your free trial lasts 7 days", "topic": "free-trial-duration", "type": "policy", "confidence": 0.93, "subject": "Free trial", "speaker": "company", "temporalContext": "current" }
+      ],
+      "explanation": "Pricing page says 14-day trial. Help docs say 7 days.",
+      "recommendation": "Check current trial configuration and update the incorrect surface."
+    },
+    {
+      "id": "conflict_k7l8m9n0",
+      "topic": "ai-summaries-feature",
+      "severity": "info",
+      "kind": "coverage-gap",
+      "claims": [
+        { "id": "claim_o1p2q3r4", "surfaceUrl": "https://acme.com/changelog", "text": "Introducing AI Summaries for all Pro users", "topic": "ai-summaries-feature", "type": "feature", "confidence": 0.89, "subject": "AI Summaries", "speaker": "company", "temporalContext": "current" }
+      ],
+      "explanation": "Changelog announces AI Summaries but the pricing page feature list doesn't include it.",
+      "recommendation": "If AI Summaries is a Pro-only feature, add it to the pricing page feature comparison."
+    }
+  ]
+}
