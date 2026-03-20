@@ -146,10 +146,10 @@ export function registerTools(server: McpServer): void {
           ...afterClaims,
         ]);
         beforeClaims = allClaims.filter(
-          (c) => c.surfaceUrl === before_url,
+          (c) => c.surfaceUrl === beforeSurface.url,
         );
         afterClaims = allClaims.filter(
-          (c) => c.surfaceUrl === after_url,
+          (c) => c.surfaceUrl === afterSurface.url,
         );
 
         const changes = await diffClaims(beforeClaims, afterClaims);

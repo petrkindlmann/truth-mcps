@@ -48,6 +48,10 @@ describe("normalizePrice", () => {
   it("handles billed annually", () => {
     expect(normalizePrice("$290 billed annually")).toBe("$290 /year");
   });
+
+  it("normalizes multiple billing periods in one string", () => {
+    expect(normalizePrice("$29 per month billed monthly")).toBe("$29 /month /month");
+  });
 });
 
 describe("normalizeNumeric", () => {

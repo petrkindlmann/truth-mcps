@@ -23,11 +23,17 @@ export async function compareVisual(
   if (typeof marketingImage === "string") {
     validateUrlForFetch(marketingImage);
 
-    const response = await fetch(marketingImage);
+    const response = await fetch(marketingImage, {
+      signal: AbortSignal.timeout(10_000),
+    });
     if (!response.ok) {
       throw new Error(
         `Failed to fetch marketing image: ${response.status} ${response.statusText}`,
       );
+    }
+    const contentLength = response.headers.get("content-length");
+    if (contentLength && parseInt(contentLength, 10) > 10_000_000) {
+      throw new Error(`Image too large: ${contentLength} bytes (max 10MB)`);
     }
     const arrayBuffer = await response.arrayBuffer();
     images.push(Buffer.from(arrayBuffer));

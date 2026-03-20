@@ -42,12 +42,9 @@ export function normalizePrice(price: string): string {
   // Remove commas in numbers
   p = p.replace(/(\d),(\d)/g, "$1$2");
 
-  // Normalize billing period (longest match first via regex with \b)
+  // Normalize billing period — apply all matching rules (no break)
   for (const [pattern, replacement] of BILLING_PERIOD_RULES) {
-    if (pattern.test(p)) {
-      p = p.replace(pattern, replacement);
-      break;
-    }
+    p = p.replace(pattern, replacement);
   }
 
   // Strip extra whitespace

@@ -82,8 +82,8 @@ async function isAllowedByRobots(
 async function discoverArticleUrls(
   helpcenterUrl: string,
   maxArticles: number,
-): Promise<string[]> {
-  const discovered = new Set<string>();
+): Promise<{ url: string; depth: number }[]> {
+  const discovered = new Map<string, number>(); // url → depth
   const baseUrl = new URL(helpcenterUrl);
   const origin = baseUrl.origin;
 
@@ -105,13 +105,13 @@ async function discoverArticleUrls(
         for (const match of urlMatches) {
           const url = match[1]!.trim();
           if (isArticleUrl(url, origin)) {
-            discovered.add(url);
+            discovered.set(url, 2); // sitemap URLs get depth 2
           }
         }
       } catch {
         // Sitemap not found at this location, continue
       }
-      if (discovered.size > 0) break;
+      if (discovered.size > 0) break; // found sitemap URLs, stop trying other sitemaps
     }
   } catch {
     // Sitemap approach failed entirely, continue to nav crawl
@@ -144,10 +144,10 @@ async function discoverArticleUrls(
       }
     }
 
-    // Filter for article-like URLs
+    // Filter for article-like URLs — root page links get depth 1
     for (const url of candidateUrls) {
-      if (isArticleUrl(url, origin)) {
-        discovered.add(url);
+      if (isArticleUrl(url, origin) && !discovered.has(url)) {
+        discovered.set(url, 1);
       }
     }
 
@@ -155,7 +155,7 @@ async function discoverArticleUrls(
     if (discovered.size < maxArticles) {
       const categoryUrls = candidateUrls.filter(
         (url) =>
-          isCategoryUrl(url) && !discovered.has(url) && url !== helpcenterUrl,
+          isCategoryUrl(url) && !discovered.has(url) && url !== helpcenterUrl, // .has works on Map too
       );
 
       // Crawl up to 10 category pages to find more articles
@@ -174,11 +174,13 @@ async function discoverArticleUrls(
             }
             try {
               const parsed = new URL(href);
+              const cleanHref = parsed.href.split("#")[0]!;
               if (
                 parsed.origin === origin &&
-                isArticleUrl(parsed.href.split("#")[0]!, origin)
+                isArticleUrl(cleanHref, origin) &&
+                !discovered.has(cleanHref)
               ) {
-                discovered.add(parsed.href.split("#")[0]!);
+                discovered.set(cleanHref, 2); // category page links get depth 2
               }
             } catch {
               // skip
@@ -196,16 +198,16 @@ async function discoverArticleUrls(
     );
   }
 
-  // Remove the root URL itself if it ended up in the set
+  // Remove the root URL itself if it ended up in the map
   discovered.delete(helpcenterUrl);
   discovered.delete(helpcenterUrl.replace(/\/$/, ""));
   discovered.delete(helpcenterUrl + "/");
 
   // Filter by robots.txt
-  const allowed: string[] = [];
-  for (const url of discovered) {
+  const allowed: { url: string; depth: number }[] = [];
+  for (const [url, depth] of discovered) {
     if (await isAllowedByRobots(url, origin)) {
-      allowed.push(url);
+      allowed.push({ url, depth });
     }
     if (allowed.length >= maxArticles) break;
   }
@@ -512,10 +514,10 @@ async function runHelpcenterAudit(
   process.stderr.write(
     `Discovering articles from ${helpcenterUrl} (max ${maxArticles})...\n`,
   );
-  const articleUrls = await discoverArticleUrls(helpcenterUrl, maxArticles);
-  process.stderr.write(`Found ${articleUrls.length} article URLs.\n`);
+  const articleEntries = await discoverArticleUrls(helpcenterUrl, maxArticles);
+  process.stderr.write(`Found ${articleEntries.length} article URLs.\n`);
 
-  if (articleUrls.length === 0) {
+  if (articleEntries.length === 0) {
     return [];
   }
 
@@ -557,26 +559,20 @@ async function runHelpcenterAudit(
   }
 
   if (referenceSummaries.length === 0) {
-    process.stderr.write(
-      "Warning: no reference surfaces available. Article claims cannot be verified against pricing or product. Returning articles with no issues detected.\n",
-    );
+    return []; // caller checks and returns error — no audit without references
   }
 
   // Step 3: Crawl each article and audit it
   const audits: ArticleAudit[] = [];
 
-  for (let i = 0; i < articleUrls.length; i++) {
-    const url = articleUrls[i]!;
+  for (let i = 0; i < articleEntries.length; i++) {
+    const { url, depth: linkDepth } = articleEntries[i]!;
     process.stderr.write(
-      `Auditing article ${i + 1}/${articleUrls.length}: ${url}\n`,
+      `Auditing article ${i + 1}/${articleEntries.length}: ${url}\n`,
     );
 
     try {
       const articleSurface = await crawlSurface(url, "helpcenter");
-
-      // Estimate link depth: articles found on root page are depth 1,
-      // articles found on category pages are depth 2, rest are depth 3
-      const linkDepth = i < 20 ? 1 : i < 40 ? 2 : 3;
 
       const audit = await auditSingleArticle(
         articleSurface,
@@ -637,6 +633,20 @@ export function registerTools(server: McpServer): void {
     },
     async ({ helpcenter_url, pricing_url, product_url, max_articles }) => {
       try {
+        if (!pricing_url && !product_url) {
+          return {
+            content: [{
+              type: "text" as const,
+              text: JSON.stringify({
+                error: "At least one reference URL (pricing_url or product_url) is required to compare articles against. Without a reference, no accuracy audit can be performed.",
+                helpcenterUrl: helpcenter_url,
+                articlesScanned: 0,
+              }, null, 2),
+            }],
+            isError: true,
+          };
+        }
+
         const audits = await runHelpcenterAudit(
           helpcenter_url,
           pricing_url,

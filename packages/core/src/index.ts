@@ -15,7 +15,13 @@ export type {
 export { crawlSurface, crawlMultiple, captureScreenshot, closeBrowser } from "./crawler.js";
 export { extractClaims } from "./claim-extractor.js";
 export { resolveEntities } from "./entity-resolver.js";
-export { findConflicts, compareTwoClaims } from "./comparator.js";
+export {
+  findConflicts,
+  compareTwoClaims,
+  compareClaimsDeterministically,
+  getSkippedClusterCount,
+  resetSkippedClusterCount,
+} from "./comparator.js";
 export { scoreSeverity } from "./severity-scorer.js";
 export { toJSON, toMarkdown } from "./report-generator.js";
 export { compareVisual } from "./visual-comparator.js";

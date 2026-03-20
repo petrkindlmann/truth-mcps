@@ -167,7 +167,7 @@ async function classifyImages(
     for (const img of batch) {
       try {
         validateUrlForFetch(img.src);
-        const response = await fetch(img.src);
+        const response = await fetch(img.src, { signal: AbortSignal.timeout(10_000) });
         if (!response.ok) continue;
         const contentType = response.headers.get("content-type") ?? "";
         // Skip SVGs that slipped through
@@ -281,7 +281,7 @@ export function registerTools(server: McpServer): void {
     async ({ marketing_url, product_url }) => {
       try {
         // 1. Discover images on the marketing page
-        const images = await discoverImages(marketing_url);
+        let images = await discoverImages(marketing_url);
 
         if (images.length === 0) {
           const assessment: StaleAssessment = {
@@ -300,13 +300,20 @@ export function registerTools(server: McpServer): void {
           };
         }
 
-        // 2. Classify which images are product screenshots
+        // 2. Cap images at 30 to avoid excessive processing
+        let truncatedWarning: string | undefined;
+        if (images.length > 30) {
+          truncatedWarning = `Truncated: ${images.length} images found, processing first 30 only.`;
+          images = images.slice(0, 30);
+        }
+
+        // 3. Classify which images are product screenshots
         const classifications = await classifyImages(images);
 
-        // 3. Capture current product state
+        // 4. Capture current product state
         const currentProductScreenshot = await captureScreenshot(product_url);
 
-        // 4. Compare each product screenshot against current state
+        // 5. Compare each product screenshot against current state
         const screenshots: Screenshot[] = [];
 
         for (const img of images) {
@@ -327,7 +334,6 @@ export function registerTools(server: McpServer): void {
                 staleness: comparison.staleness,
                 confidence: comparison.confidence,
                 explanation: comparison.explanation,
-                currentProductBase64: currentProductScreenshot.toString("base64"),
               });
             } catch (err) {
               screenshots.push({
@@ -352,7 +358,7 @@ export function registerTools(server: McpServer): void {
           }
         }
 
-        // 5. Build assessment
+        // 6. Build assessment
         const productScreenshots = screenshots.filter(
           (s) => s.isProductScreenshot,
         );
@@ -372,9 +378,16 @@ export function registerTools(server: McpServer): void {
           },
         };
 
+        // Move currentProductBase64 to top-level instead of per-screenshot
+        const result = {
+          ...assessment,
+          ...(truncatedWarning ? { truncatedWarning } : {}),
+          currentProductBase64: currentProductScreenshot.toString("base64"),
+        };
+
         return {
           content: [
-            { type: "text" as const, text: JSON.stringify(assessment, null, 2) },
+            { type: "text" as const, text: JSON.stringify(result, null, 2) },
           ],
         };
       } catch (error) {

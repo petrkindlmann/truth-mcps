@@ -7,6 +7,7 @@ const model =
   (provider === "openai" ? "gpt-4o" : "claude-sonnet-4-20250514");
 
 const MAX_RETRIES = 2;
+const LLM_TIMEOUT_MS = 60_000;
 
 // ── Anthropic client ────────────────────────────────────────────────
 
@@ -90,12 +91,15 @@ async function llmAnthropic(
         ? prompt
         : `${prompt}\n\nIMPORTANT: Your previous response was not valid JSON. Respond with ONLY a valid JSON object, no other text.`;
 
-    const response = await client.messages.create({
-      model,
-      max_tokens: 4096,
-      ...(options?.system ? { system: options.system } : {}),
-      messages: [{ role: "user", content: currentPrompt }],
-    });
+    const response = await client.messages.create(
+      {
+        model,
+        max_tokens: 4096,
+        ...(options?.system ? { system: options.system } : {}),
+        messages: [{ role: "user", content: currentPrompt }],
+      },
+      { signal: AbortSignal.timeout(LLM_TIMEOUT_MS) },
+    );
 
     const block = response.content[0];
     if (block.type !== "text") {
@@ -140,16 +144,19 @@ async function llmVisionAnthropic(
     }),
   );
 
-  const response = await client.messages.create({
-    model,
-    max_tokens: 4096,
-    messages: [
-      {
-        role: "user",
-        content: [...imageContent, { type: "text", text: prompt }],
-      },
-    ],
-  });
+  const response = await client.messages.create(
+    {
+      model,
+      max_tokens: 4096,
+      messages: [
+        {
+          role: "user",
+          content: [...imageContent, { type: "text", text: prompt }],
+        },
+      ],
+    },
+    { signal: AbortSignal.timeout(LLM_TIMEOUT_MS) },
+  );
 
   const block = response.content[0];
   if (block.type !== "text") {
@@ -180,14 +187,17 @@ async function llmOpenAI(
     }
     messages.push({ role: "user", content: currentPrompt });
 
-    const response = await client.chat.completions.create({
-      model,
-      max_tokens: 4096,
-      messages,
-      ...(options?.json
-        ? { response_format: { type: "json_object" } }
-        : {}),
-    });
+    const response = await client.chat.completions.create(
+      {
+        model,
+        max_tokens: 4096,
+        messages,
+        ...(options?.json
+          ? { response_format: { type: "json_object" } }
+          : {}),
+      },
+      { signal: AbortSignal.timeout(LLM_TIMEOUT_MS) },
+    );
 
     const text: string | null = response.choices?.[0]?.message?.content;
     if (!text) {
@@ -228,16 +238,19 @@ async function llmVisionOpenAI(
     },
   }));
 
-  const response = await client.chat.completions.create({
-    model,
-    max_tokens: 4096,
-    messages: [
-      {
-        role: "user",
-        content: [...imageContent, { type: "text", text: prompt }],
-      },
-    ],
-  });
+  const response = await client.chat.completions.create(
+    {
+      model,
+      max_tokens: 4096,
+      messages: [
+        {
+          role: "user",
+          content: [...imageContent, { type: "text", text: prompt }],
+        },
+      ],
+    },
+    { signal: AbortSignal.timeout(LLM_TIMEOUT_MS) },
+  );
 
   const text: string | null = response.choices?.[0]?.message?.content;
   if (!text) {

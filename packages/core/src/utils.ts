@@ -93,7 +93,7 @@ export function validateUrlForFetch(urlStr: string): void {
     throw new Error(`Blocked request to localhost: ${urlStr}`);
   }
 
-  // Block private IP ranges
+  // Block private IPv4 ranges
   const parts = hostname.split(".").map(Number);
   if (parts.length === 4 && parts.every((p) => !isNaN(p))) {
     const [a, b] = parts as [number, number, number, number];
@@ -105,5 +105,20 @@ export function validateUrlForFetch(urlStr: string): void {
     ) {
       throw new Error(`Blocked request to private IP: ${urlStr}`);
     }
+  }
+
+  // Block private IPv6 ranges
+  // Strip brackets from IPv6 hostnames (e.g., "[::1]" → "::1")
+  const bareHost = hostname.replace(/^\[|\]$/g, "");
+  if (
+    bareHost.startsWith("fc") || bareHost.startsWith("fd") || // fc00::/7 unique local
+    bareHost.startsWith("fe80") || // fe80::/10 link-local
+    bareHost.startsWith("::ffff:10.") || // ::ffff:10.x.x.x mapped IPv4
+    bareHost.startsWith("::ffff:172.") || // ::ffff:172.x.x.x mapped IPv4
+    bareHost.startsWith("::ffff:192.168.") || // ::ffff:192.168.x.x mapped IPv4
+    bareHost.startsWith("::ffff:169.254.") || // ::ffff:169.254.x.x mapped IPv4
+    bareHost.startsWith("::ffff:127.") // ::ffff:127.x.x.x mapped IPv4 loopback
+  ) {
+    throw new Error(`Blocked request to private IPv6 address: ${urlStr}`);
   }
 }

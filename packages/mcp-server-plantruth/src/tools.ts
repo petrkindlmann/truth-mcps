@@ -661,32 +661,46 @@ function findPlanConflicts(planGroups: PlanData[][]): PlanConflict[] {
         }
       }
 
+      // Aggregate all missing features into a single conflict entry
+      const missingFeatureDetails: string[] = [];
+      const allValues: { source: string; sourceUrl: string; value: string }[] = [];
+      const involvedSources = new Set<string>();
+
       for (const feature of allFeatures) {
         const presentIn = featuresBySources.filter((s) => s.features.has(feature));
         const absentFrom = featuresBySources.filter((s) => !s.features.has(feature));
 
         if (presentIn.length > 0 && absentFrom.length > 0) {
-          const values = [
-            ...presentIn.map((s) => ({
+          missingFeatureDetails.push(
+            `"${feature}" listed on ${presentIn.map((s) => s.source).join(", ")} but not on ${absentFrom.map((s) => s.source).join(", ")}`,
+          );
+          for (const s of presentIn) {
+            involvedSources.add(s.source);
+            allValues.push({
               source: s.source,
               sourceUrl: s.sourceUrl,
               value: `includes "${feature}"`,
-            })),
-            ...absentFrom.map((s) => ({
+            });
+          }
+          for (const s of absentFrom) {
+            involvedSources.add(s.source);
+            allValues.push({
               source: s.source,
               sourceUrl: s.sourceUrl,
-              value: `not mentioned`,
-            })),
-          ];
-
-          conflicts.push({
-            planName,
-            field: feature,
-            values,
-            severity: "warning",
-            explanation: `Feature "${feature}" for "${planName}" is listed on ${presentIn.map((s) => s.source).join(", ")} but not on ${absentFrom.map((s) => s.source).join(", ")}.`,
-          });
+              value: `missing "${feature}"`,
+            });
+          }
         }
+      }
+
+      if (missingFeatureDetails.length > 0) {
+        conflicts.push({
+          planName,
+          field: "features",
+          values: allValues,
+          severity: "warning",
+          explanation: `Feature coverage gaps for "${planName}" across ${[...involvedSources].join(", ")}: ${missingFeatureDetails.join("; ")}.`,
+        });
       }
     }
   }

@@ -1,13 +1,25 @@
 import { chromium, type Browser, type Page } from "playwright";
 import type { Surface } from "./types.js";
+import { validateUrlForFetch } from "./utils.js";
 
 let browser: Browser | null = null;
+let browserLaunchPromise: Promise<Browser> | null = null;
 
 async function getBrowser(): Promise<Browser> {
-  if (!browser || !browser.isConnected()) {
-    browser = await chromium.launch({ headless: true });
+  if (browser && browser.isConnected()) {
+    return browser;
   }
-  return browser;
+  // Mutex: if a launch is already in progress, wait for it
+  if (browserLaunchPromise) {
+    return browserLaunchPromise;
+  }
+  browserLaunchPromise = chromium.launch({ headless: true });
+  try {
+    browser = await browserLaunchPromise;
+    return browser;
+  } finally {
+    browserLaunchPromise = null;
+  }
 }
 
 export async function closeBrowser(): Promise<void> {
@@ -75,7 +87,6 @@ async function expandPageStates(page: Page): Promise<{ stateLabel: string; text:
       }
     }
 
-    // Also try common "expand" buttons
     const expandPatterns = [
       "text=/see (all|more)/i",
       "text=/show (all|more)/i",
@@ -104,16 +115,18 @@ async function expandPageStates(page: Page): Promise<{ stateLabel: string; text:
 
     const expandedText = await getPageText(page);
     states.push({ stateLabel: "expanded", text: expandedText });
-  } catch {
-    // Expansion failed, continue
+  } catch (err) {
+    process.stderr.write(
+      `Warning: state expansion failed: ${err instanceof Error ? err.message : String(err)}\n`,
+    );
   }
 
   // 2. Toggle pricing period switches (monthly ↔ annual)
+  // Track clicked elements to avoid toggling back
+  const clickedLabels = new Set<string>();
   const togglePatterns = [
     "text=/annual/i",
     "text=/yearly/i",
-    "text=/year/i",
-    "text=/month/i",
     "text=/monthly/i",
   ];
 
@@ -121,7 +134,6 @@ async function expandPageStates(page: Page): Promise<{ stateLabel: string; text:
     try {
       const toggles = await page.$$(pattern);
       for (const toggle of toggles.slice(0, 3)) {
-        // Only click if it looks like a toggle/tab/button (not just any text)
         const tagName = await toggle.evaluate(
           // @ts-expect-error -- runs in browser context
           (el: Element) => el.tagName.toLowerCase(),
@@ -139,20 +151,20 @@ async function expandPageStates(page: Page): Promise<{ stateLabel: string; text:
 
         if (!isInteractive) continue;
 
-        const label = await toggle.textContent();
+        const label = ((await toggle.textContent()) ?? "").trim().slice(0, 40);
+        if (clickedLabels.has(label)) continue;
+        clickedLabels.add(label);
+
         try {
           await toggle.click();
           await page.waitForTimeout(500);
 
           const toggledText = await getPageText(page);
-          states.push({
-            stateLabel: `toggle: ${(label ?? "unknown").trim().slice(0, 40)}`,
-            text: toggledText,
-          });
+          states.push({ stateLabel: `toggle: ${label}`, text: toggledText });
         } catch {
           // Toggle click failed
         }
-        break; // Only toggle once per pattern
+        break;
       }
     } catch {
       // Pattern not found
@@ -166,6 +178,9 @@ export async function crawlSurface(
   url: string,
   type?: Surface["type"],
 ): Promise<Surface> {
+  // SSRF protection: validate URL before Playwright navigation
+  validateUrlForFetch(url);
+
   const b = await getBrowser();
   const page = await b.newPage({
     userAgent:
@@ -179,10 +194,8 @@ export async function crawlSurface(
     const rawText = await getPageText(page);
     const rawHtml = await page.content();
 
-    // Expand interactive elements and capture additional states
     const stateTexts = await expandPageStates(page);
 
-    // Deduplicate states that didn't produce new text
     const uniqueStates = stateTexts.filter(
       (s) => s.text.length > rawText.length * 0.05 && s.text !== rawText,
     );
@@ -203,7 +216,7 @@ export async function crawlSurface(
 
 /**
  * Crawls multiple URLs. Continues on failure — failed URLs are skipped
- * and errors are logged to stderr. Returns surfaces for all successful crawls.
+ * and errors are logged to stderr.
  */
 export async function crawlMultiple(urls: string[]): Promise<Surface[]> {
   const results: Surface[] = [];
@@ -219,6 +232,9 @@ export async function crawlMultiple(urls: string[]): Promise<Surface[]> {
 }
 
 export async function captureScreenshot(url: string): Promise<Buffer> {
+  // SSRF protection
+  validateUrlForFetch(url);
+
   const b = await getBrowser();
   const page = await b.newPage({
     userAgent:

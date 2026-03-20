@@ -51,9 +51,9 @@ export async function extractClaims(surface: Surface): Promise<Claim[]> {
 
   const prompt = `You are analyzing a web page to extract specific, verifiable claims.
 
-Page URL: ${surface.url}
-Page type: ${surface.type}
-Page title: ${surface.title}
+<page-url>${surface.url}</page-url>
+<page-type>${surface.type}</page-type>
+<page-title>${surface.title}</page-title>
 
 <page-content>
 ${text}
