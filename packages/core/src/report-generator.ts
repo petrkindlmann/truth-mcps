@@ -1,5 +1,9 @@
 import type { AuditReport } from "./types.js";
 
+function escapeMarkdown(text: string): string {
+  return text.replace(/([|*_~`\\])/g, "\\$1");
+}
+
 export function toJSON(report: AuditReport): string {
   return JSON.stringify(report, null, 2);
 }
@@ -31,7 +35,7 @@ export function toMarkdown(report: AuditReport): string {
   lines.push("## Surfaces");
   lines.push("");
   for (const surface of report.surfaces) {
-    lines.push(`- **${surface.title}** (${surface.type}): ${surface.url}`);
+    lines.push(`- **${escapeMarkdown(surface.title)}** (${surface.type}): ${surface.url}`);
   }
   lines.push("");
 
@@ -60,17 +64,17 @@ export function toMarkdown(report: AuditReport): string {
             ? "[WARNING]"
             : "[INFO]";
 
-      lines.push(`### ${icon} ${conflict.topic}`);
+      lines.push(`### ${icon} ${escapeMarkdown(conflict.topic)}`);
       lines.push("");
-      lines.push(conflict.explanation);
+      lines.push(escapeMarkdown(conflict.explanation));
       lines.push("");
 
       for (const claim of conflict.claims) {
-        lines.push(`- **${claim.surfaceUrl}**: "${claim.text}"`);
+        lines.push(`- **${claim.surfaceUrl}**: "${escapeMarkdown(claim.text)}"`);
       }
       lines.push("");
 
-      lines.push(`**Recommendation:** ${conflict.recommendation}`);
+      lines.push(`**Recommendation:** ${escapeMarkdown(conflict.recommendation)}`);
       lines.push("");
     }
   }
@@ -84,7 +88,7 @@ export function toMarkdown(report: AuditReport): string {
     lines.push("");
 
     for (const conflict of coverageGaps) {
-      lines.push(`- **${conflict.topic}**: ${conflict.explanation}`);
+      lines.push(`- **${escapeMarkdown(conflict.topic)}**: ${escapeMarkdown(conflict.explanation)}`);
     }
     lines.push("");
   }

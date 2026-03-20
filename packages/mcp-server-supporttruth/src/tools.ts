@@ -803,6 +803,13 @@ export function registerTools(server: McpServer): void {
         .url()
         .optional()
         .describe("Optional product URL for reference"),
+      max_articles: z
+        .number()
+        .int()
+        .min(1)
+        .max(200)
+        .default(50)
+        .describe("Max articles to scan (default 50)"),
       top_n: z
         .number()
         .int()
@@ -811,13 +818,13 @@ export function registerTools(server: McpServer): void {
         .default(10)
         .describe("Number of top-priority articles to return (default 10)"),
     },
-    async ({ helpcenter_url, pricing_url, product_url, top_n }) => {
+    async ({ helpcenter_url, pricing_url, product_url, max_articles, top_n }) => {
       try {
         const allAudits = await runHelpcenterAudit(
           helpcenter_url,
           pricing_url,
           product_url,
-          50, // always scan up to 50 for prioritization
+          max_articles,
         );
 
         // Filter to only articles with issues, then take top_n

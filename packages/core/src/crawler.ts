@@ -29,7 +29,7 @@ export async function closeBrowser(): Promise<void> {
   }
 }
 
-function guessSurfaceType(url: string): Surface["type"] {
+export function guessSurfaceType(url: string): Surface["type"] {
   const u = url.toLowerCase();
   if (u.includes("pricing")) return "pricing";
   if (

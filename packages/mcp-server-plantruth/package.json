@@ -1,20 +1,30 @@
 {
   "name": "mcp-server-plantruth",
   "version": "0.1.0",
+  "description": "Check if your pricing page, help docs, and billing system agree on what each plan includes",
   "type": "module",
   "main": "dist/index.js",
-  "types": "dist/index.d.ts",
+  "files": ["dist"],
   "bin": {
     "mcp-server-plantruth": "dist/index.js"
   },
+  "engines": {
+    "node": ">=18"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/petrkindlmann/truth-mcps.git",
+    "directory": "packages/mcp-server-plantruth"
+  },
   "scripts": {
-    "build": "tsc",
+    "build": "echo bundled by root",
     "clean": "rm -rf dist",
     "test": "vitest run"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "^0.39.0",
     "@modelcontextprotocol/sdk": "^1.12.0",
-    "@truth-mcps/core": "workspace:*",
+    "playwright": "^1.58.2",
     "zod": "^3.24.0"
   },
   "devDependencies": {

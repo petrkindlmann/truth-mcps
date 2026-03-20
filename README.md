@@ -76,6 +76,18 @@ OPENAI_API_KEY=sk-...
 TRUTH_LLM_MODEL=gpt-4o
 ```
 
+## Optional Dependencies
+
+These are loaded dynamically and only needed if you use the features that require them:
+
+```bash
+# For OpenAI provider (instead of Anthropic)
+npm install openai
+
+# For PlanTruth Stripe integration
+npm install stripe
+```
+
 ## Architecture
 
 All servers share a core engine (`packages/core`):
@@ -96,6 +108,29 @@ URL(s) → crawler (Playwright, stateful)
 pnpm install
 pnpm run build
 pnpm run test
+```
+
+## Local Development
+
+```bash
+git clone https://github.com/petrkindlmann/truth-mcps.git
+cd truth-mcps
+pnpm install
+npx playwright install chromium
+pnpm run build
+```
+
+Then point your MCP config to the local build:
+```json
+{
+  "mcpServers": {
+    "launchlint": {
+      "command": "node",
+      "args": ["path/to/truth-mcps/packages/mcp-server-launchlint/dist/index.js"],
+      "env": { "ANTHROPIC_API_KEY": "sk-ant-..." }
+    }
+  }
+}
 ```
 
 ## What this is NOT

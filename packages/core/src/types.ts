@@ -117,6 +117,7 @@ export interface PlanConflict {
   values: { source: string; sourceUrl: string; value: string }[];
   severity: "critical" | "warning" | "info";
   explanation: string;
+  recommendation?: string;
 }
 
 export interface ArticleAudit {

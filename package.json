@@ -5,12 +5,14 @@
     "node": ">=20"
   },
   "scripts": {
-    "build": "pnpm -r run build",
+    "build": "pnpm -r --filter @truth-mcps/core run build && node scripts/bundle.js",
+    "build:tsc": "pnpm -r run build",
     "test": "pnpm -r run test",
     "clean": "pnpm -r run clean"
   },
   "devDependencies": {
     "@modelcontextprotocol/sdk": "^1.27.1",
+    "esbuild": "^0.27.4",
     "tsx": "^4.21.0"
   }
 }

@@ -73,16 +73,11 @@ export function registerTools(server: McpServer): void {
         .array(z.string().url())
         .min(1)
         .describe("Help doc URLs that reference plans or billing"),
-      stripe_key: z
-        .string()
-        .optional()
-        .describe(
-          "Optional Stripe secret key (read-only). If provided, billing data is used as source of truth.",
-        ),
     },
-    async ({ pricing_url, help_urls, stripe_key }) => {
+    async ({ pricing_url, help_urls }) => {
       try {
-        const result = await runPlanAudit(pricing_url, help_urls, stripe_key);
+        const stripeKey = process.env.STRIPE_SECRET_KEY;
+        const result = await runPlanAudit(pricing_url, help_urls, stripeKey);
         return {
           content: [
             {
@@ -400,13 +395,35 @@ async function readStripePlans(stripeKey: string): Promise<PlanData[]> {
   try {
     const stripe = new Stripe(stripeKey);
 
-    // Fetch all products
-    const productsResponse = await stripe.products.list({ limit: 100, active: true });
-    const products: StripeProduct[] = productsResponse.data;
+    // Fetch all products with pagination
+    const products: StripeProduct[] = [];
+    let hasMoreProducts = true;
+    let productCursor: string | undefined;
+    while (hasMoreProducts) {
+      const resp = await stripe.products.list({
+        limit: 100,
+        active: true,
+        ...(productCursor ? { starting_after: productCursor } : {}),
+      });
+      products.push(...resp.data);
+      hasMoreProducts = resp.has_more;
+      if (resp.data.length > 0) productCursor = resp.data[resp.data.length - 1].id;
+    }
 
-    // Fetch all prices
-    const pricesResponse = await stripe.prices.list({ limit: 100, active: true });
-    const prices: StripePrice[] = pricesResponse.data;
+    // Same pattern for prices
+    const prices: StripePrice[] = [];
+    let hasMorePrices = true;
+    let priceCursor: string | undefined;
+    while (hasMorePrices) {
+      const resp = await stripe.prices.list({
+        limit: 100,
+        active: true,
+        ...(priceCursor ? { starting_after: priceCursor } : {}),
+      });
+      prices.push(...resp.data);
+      hasMorePrices = resp.has_more;
+      if (resp.data.length > 0) priceCursor = resp.data[resp.data.length - 1].id;
+    }
 
     // Build plan data from Stripe
     const plans: PlanData[] = [];
@@ -497,9 +514,7 @@ async function readStripePlans(stripeKey: string): Promise<PlanData[]> {
 
     return plans;
   } catch (error) {
-    process.stderr.write(
-      `PlanTruth: Stripe read failed — ${error instanceof Error ? error.message : String(error)}\n`,
-    );
+    process.stderr.write(`PlanTruth: Stripe read failed. Check STRIPE_SECRET_KEY.\n`);
     return [];
   }
 }
@@ -577,6 +592,7 @@ function findPlanConflicts(planGroups: PlanData[][]): PlanConflict[] {
           values: priceValues,
           severity: "critical",
           explanation: `Price mismatch for "${planName}": ${priceValues.map((v) => `${v.source} says "${v.value}"`).join(", ")}.`,
+          recommendation: "Verify the actual price in your billing system and update the incorrect surface.",
         });
       }
     }
@@ -595,6 +611,7 @@ function findPlanConflicts(planGroups: PlanData[][]): PlanConflict[] {
         values: namesBySource,
         severity: "warning",
         explanation: `Plan name inconsistency: ${namesBySource.map((v) => `${v.source} calls it "${v.value}"`).join(", ")}.`,
+        recommendation: "Standardize the plan name across all surfaces.",
       });
     }
 
@@ -635,6 +652,7 @@ function findPlanConflicts(planGroups: PlanData[][]): PlanConflict[] {
             values: limitValues,
             severity,
             explanation: `Limit mismatch for "${planName}" ${limitKey}: ${limitValues.map((v) => `${v.source} says "${v.value}"`).join(", ")}.`,
+            recommendation: "Check the enforced limit in your product and update the incorrect surface.",
           });
         }
       }
@@ -700,6 +718,7 @@ function findPlanConflicts(planGroups: PlanData[][]): PlanConflict[] {
           values: allValues,
           severity: "warning",
           explanation: `Feature coverage gaps for "${planName}" across ${[...involvedSources].join(", ")}: ${missingFeatureDetails.join("; ")}.`,
+          recommendation: "Review which features are included in this plan and update all surfaces to match.",
         });
       }
     }

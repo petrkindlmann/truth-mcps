@@ -30,7 +30,7 @@
 ## Distribution
 
 - **Primary:** GitHub monorepo (star concentration)
-- **Secondary:** npm packages under scope (e.g., `@truth-infra/mcp-server-launchlint`)
+- **Secondary:** npm packages (e.g., `mcp-server-launchlint`)
 - **Tertiary:** MCP marketplace listings (after each MCP is usable in under 2 minutes)
 - **Not planned:** SaaS dashboard, web app, hosted service
 
@@ -39,7 +39,7 @@
 Every MCP must work via `npx` with zero config beyond an API key:
 
 ```bash
-npx @truth-infra/mcp-server-launchlint
+npx mcp-server-launchlint
 ```
 
 Or added to MCP config:
@@ -49,7 +49,7 @@ Or added to MCP config:
   "mcpServers": {
     "launchlint": {
       "command": "npx",
-      "args": ["@truth-infra/mcp-server-launchlint"],
+      "args": ["mcp-server-launchlint"],
       "env": { "ANTHROPIC_API_KEY": "..." }
     }
   }
