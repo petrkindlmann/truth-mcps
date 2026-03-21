@@ -57,4 +57,18 @@ describe("compareClaimsDeterministically", () => {
     const result = compareClaimsDeterministically(a, b);
     expect(result).toBeNull();
   });
+
+  it("returns null when limit claims have different number counts", () => {
+    const a = makeClaim({ type: "limit", text: "1000 requests per 10 seconds" });
+    const b = makeClaim({ type: "limit", text: "1000 requests per 60 seconds" });
+    expect(compareClaimsDeterministically(a, b)).toBeNull();
+  });
+
+  it("returns equivalent when limit claims have matching multiple numbers", () => {
+    const a = makeClaim({ type: "limit", text: "1000 requests per 60 seconds" });
+    const b = makeClaim({ type: "limit", text: "1,000 requests per 60 seconds" });
+    const result = compareClaimsDeterministically(a, b);
+    expect(result).not.toBeNull();
+    expect(result!.equivalent).toBe(true);
+  });
 });

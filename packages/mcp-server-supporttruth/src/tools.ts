@@ -243,18 +243,17 @@ function isArticleUrl(url: string, origin: string): boolean {
     return !isExcludedUrl(lower);
   }
 
-  // If the URL is under the help center path, accept it if it looks like a leaf page
-  const helpcenterPath = new URL(origin).pathname;
-  if (
-    lower.includes(helpcenterPath) &&
-    !isExcludedUrl(lower) &&
-    !isCategoryUrl(url)
-  ) {
-    // Accept URLs with at least 2 path segments beyond the help center root
-    const path = new URL(url).pathname;
-    const segments = path.split("/").filter(Boolean);
-    if (segments.length >= 2) {
-      return true;
+  // Fallback: accept same-origin URLs that look like leaf content pages
+  // (at least 2 path segments, not excluded, not a category page)
+  if (!isExcludedUrl(lower) && !isCategoryUrl(url)) {
+    try {
+      const path = new URL(url).pathname;
+      const segments = path.split("/").filter(Boolean);
+      if (segments.length >= 2) {
+        return true;
+      }
+    } catch {
+      // Invalid URL
     }
   }
 
@@ -495,10 +494,31 @@ async function auditSingleArticle(
   return {
     url: articleSurface.url,
     title: articleSurface.title,
+    lastUpdated: extractLastUpdated(articleSurface.rawText),
     issues: allIssues,
     overallSeverity: computeOverallSeverity(allIssues),
     estimatedTraffic: traffic,
   };
+}
+
+/**
+ * Extract a "last updated" date from article text.
+ * Looks for common patterns: "Updated January 15, 2026", "Last modified: 2026-01-15", etc.
+ */
+function extractLastUpdated(text: string): string | undefined {
+  const patterns = [
+    /(?:last\s+)?(?:updated|modified|edited|revised)\s*(?:on|:)?\s*(\w+\s+\d{1,2},?\s+\d{4})/i,
+    /(?:last\s+)?(?:updated|modified|edited|revised)\s*(?:on|:)?\s*(\d{4}-\d{2}-\d{2})/i,
+    /(?:last\s+)?(?:updated|modified|edited|revised)\s*(?:on|:)?\s*(\d{1,2}\/\d{1,2}\/\d{4})/i,
+    /(?:last\s+)?(?:updated|modified|edited|revised)\s*(?:on|:)?\s*(\d{1,2}\s+\w+\s+\d{4})/i,
+  ];
+
+  for (const pattern of patterns) {
+    const match = text.match(pattern);
+    if (match?.[1]) return match[1].trim();
+  }
+
+  return undefined;
 }
 
 /**

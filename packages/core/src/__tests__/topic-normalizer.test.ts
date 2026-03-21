@@ -111,6 +111,30 @@ describe("normalizeTopicsGlobally", () => {
     expect(result).toEqual(claims);
   });
 
+  it("leaves claims beyond the 100-claim cap with original topics", async () => {
+    const { llm } = await import("../llm.js");
+    const mockLlm = vi.mocked(llm);
+    mockLlm.mockResolvedValueOnce(
+      JSON.stringify({
+        assignments: [{ claimIndex: 0, canonicalTopic: "new-topic" }],
+      }),
+    );
+
+    const { normalizeTopicsGlobally } = await import("../topic-normalizer.js");
+
+    // Create 105 claims with 3+ unique topics
+    const claims = Array.from({ length: 105 }, (_, i) =>
+      makeClaim({ topic: `topic-${i % 5}`, text: `Claim ${i}` }),
+    );
+
+    const result = await normalizeTopicsGlobally(claims);
+    // Claim at index 0 should be reassigned
+    expect(result[0]!.topic).not.toBe("topic-0");
+    // Claims at index >= 100 should keep original topics
+    expect(result[100]!.topic).toBe("topic-0");
+    expect(result[104]!.topic).toBe("topic-4");
+  });
+
   it("applies normalizeTopic to reassigned topics", async () => {
     const { llm } = await import("../llm.js");
     const mockLlm = vi.mocked(llm);
