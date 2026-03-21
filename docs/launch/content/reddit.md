@@ -1,19 +1,21 @@
-# Reddit Post (r/SaaS or r/startups)
+# Reddit Post (r/SaaS) — proof-first version
 
 ## Title
-We kept finding inconsistencies between our pricing page and help docs, so I built an MCP server to check them
+We kept finding inconsistencies between our pricing page and help docs, so I built a small MCP server for it
 
 ## Post
-We kept running into the same annoying problem: the pricing page would say one thing, the help docs would say another, and the changelog would say a third version.
+The recurring example was stuff like this: pricing says "10 team members", help docs say "15 collaborators", and the changelog still reflects a different version of the truth. The app itself might be correct, but the customer-facing surfaces drift.
 
-A real example of the kind of thing I mean: pricing says "Up to 10 team members," help docs say "15 collaborators," changelog says "Pro now includes unlimited seats." Nobody did anything obviously wrong. Different pages just got updated on different schedules.
+I realized none of the tools we already use were meant to catch this. QA tests behavior. Lighthouse checks performance/accessibility. Percy checks visuals. Vale checks writing style. None check whether the facts across surfaces still agree.
 
-Existing tools did not really help. QA tests product behavior. Lighthouse checks performance/accessibility. Vale checks writing. Percy checks visual changes. None of those answer: "Do these pages agree on what the Pro plan actually includes?"
+So I built `truth-mcps`. The main server is LaunchLint: give it a few URLs, it crawls them, extracts claims, and flags contradictions with exact quotes and recommendations. There are also smaller servers for stale screenshots, pricing/Stripe mismatches, and outdated help-center articles.
 
-So I built `truth-mcps`, a small set of MCP servers for this. The flagship one is `LaunchLint`: you give it a few URLs and it crawls them, extracts factual claims, and returns a report with conflicts, exact quotes, severity, and suggested fixes. There are also separate servers for stale screenshots, pricing/Stripe mismatches, and outdated help-center articles.
+Repo: [github.com/petrkindlmann/truth-mcps](https://github.com/petrkindlmann/truth-mcps)
 
-It is open source: [github.com/petrkindlmann/truth-mcps](https://github.com/petrkindlmann/truth-mcps)
+Still early. It needs public pages, can take a bit to run, and I'm sure there are edge cases. But it already feels more useful than manually cross-checking launch surfaces.
 
-Still early, and there are real limitations: public pages only for now, some false positives are possible, and long audits are not instant. But it has already felt more useful than another checklist.
+Would genuinely love feedback on whether this is useful or too niche.
 
-Curious if other SaaS teams run into this too, or if this is too niche. Feedback very welcome.
+## Assets
+- [SCREENSHOT: the single strongest contradiction — one pricing quote vs one docs quote, highlighted]
+- Optional comment: "happy to share the raw output if useful"
