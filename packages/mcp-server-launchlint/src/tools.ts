@@ -22,7 +22,7 @@ export function registerTools(server: McpServer): void {
   // Tool 1: lint_launch
   server.tool(
     "lint_launch",
-    "Audit consistency across multiple customer-facing URLs. Crawls 2-10 pages, extracts verifiable claims, and finds where they disagree.",
+    "Audit consistency across multiple customer-facing URLs. Crawls 2-10 pages, extracts verifiable claims, and finds where they disagree. Processing time: ~30s per URL plus ~10s for comparison.",
     {
       urls: z
         .array(z.string().url())
@@ -57,7 +57,7 @@ export function registerTools(server: McpServer): void {
   // Tool 2: compare_surfaces
   server.tool(
     "compare_surfaces",
-    "Compare two specific URLs for claim-level consistency.",
+    "Compare two specific URLs for claim-level consistency. Processing time: ~1-2 minutes.",
     {
       url_a: z.string().url().describe("First URL to compare"),
       url_b: z.string().url().describe("Second URL to compare"),
@@ -85,7 +85,7 @@ export function registerTools(server: McpServer): void {
   // Tool 3: extract_claims
   server.tool(
     "extract_claims",
-    "Extract all verifiable claims from a single URL.",
+    "Extract all verifiable claims from a single URL. Processing time: ~30-45 seconds.",
     {
       url: z.string().url().describe("URL to extract claims from"),
     },
@@ -119,7 +119,7 @@ export function registerTools(server: McpServer): void {
   // Tool 4: compare_claims
   server.tool(
     "compare_claims",
-    "Compare old vs new version of a page and explain what claims changed. Use two different URLs representing before/after states.",
+    "Compare old vs new version of a page and explain what claims changed. Use two different URLs representing before/after states. Processing time: ~1-2 minutes.",
     {
       before_url: z
         .string()

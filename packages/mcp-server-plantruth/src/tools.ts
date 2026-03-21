@@ -63,7 +63,7 @@ export function registerTools(server: McpServer): void {
   // Tool 1: audit_plans
   server.tool(
     "audit_plans",
-    "Check if plan names, prices, limits, and features are consistent across pricing page, help docs, and optionally Stripe billing.",
+    "Check if plan names, prices, limits, and features are consistent across pricing page, help docs, and optionally Stripe billing. Processing time: ~30s per URL plus ~10s for comparison.",
     {
       pricing_url: z
         .string()
@@ -103,7 +103,7 @@ export function registerTools(server: McpServer): void {
   // Tool 2: compare_plan
   server.tool(
     "compare_plan",
-    "Drill into one specific plan's consistency across pricing page and help docs.",
+    "Drill into one specific plan's consistency across pricing page and help docs. Processing time: ~30s per URL plus ~10s for comparison.",
     {
       plan_name: z
         .string()

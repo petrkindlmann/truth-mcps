@@ -623,7 +623,7 @@ export function registerTools(server: McpServer): void {
   // Tool 1: audit_helpcenter
   server.tool(
     "audit_helpcenter",
-    "Scan a help center for articles that don't match current product reality. Crawls article URLs, extracts claims, and compares them against the pricing page and/or product.",
+    "Scan a help center for articles that don't match current product reality. Crawls article URLs, extracts claims, and compares them against the pricing page and/or product. Processing time: ~30s per article — a 50-article scan takes ~15-25 minutes.",
     {
       helpcenter_url: z
         .string()
@@ -716,7 +716,7 @@ export function registerTools(server: McpServer): void {
   // Tool 2: check_article
   server.tool(
     "check_article",
-    "Check a single help article for accuracy against the pricing page and/or product page.",
+    "Check a single help article for accuracy against the pricing page and/or product page. Processing time: ~30-60 seconds.",
     {
       article_url: z
         .string()
@@ -820,7 +820,7 @@ export function registerTools(server: McpServer): void {
   // Tool 3: prioritize_updates
   server.tool(
     "prioritize_updates",
-    "Get the top N help articles to update first, ranked by severity and estimated traffic.",
+    "Get the top N help articles to update first, ranked by severity and estimated traffic. Processing time: ~30s per article — a 50-article scan takes ~15-25 minutes.",
     {
       helpcenter_url: z
         .string()

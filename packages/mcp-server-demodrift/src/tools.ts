@@ -265,7 +265,7 @@ export function registerTools(server: McpServer): void {
   // Tool 1: audit_page_assets
   server.tool(
     "audit_page_assets",
-    "Find all product screenshots on a marketing page and check if they still match the current product UI.",
+    "Find all product screenshots on a marketing page and check if they still match the current product UI. Processing time: ~1-3 minutes depending on number of images (max 30).",
     {
       marketing_url: z
         .string()
@@ -407,7 +407,7 @@ export function registerTools(server: McpServer): void {
   // Tool 2: find_screenshots
   server.tool(
     "find_screenshots",
-    "Detect product screenshots on a page and classify each image (product screenshot vs stock/logo/icon/diagram).",
+    "Detect product screenshots on a page and classify each image (product screenshot vs stock/logo/icon/diagram). Processing time: ~30-60 seconds.",
     {
       url: z
         .string()
@@ -481,7 +481,7 @@ export function registerTools(server: McpServer): void {
   // Tool 3: check_freshness
   server.tool(
     "check_freshness",
-    "Check if a single screenshot still matches the current product UI.",
+    "Check if a single screenshot still matches the current product UI. Processing time: ~30-45 seconds.",
     {
       screenshot_url: z
         .string()
