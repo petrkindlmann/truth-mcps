@@ -121,7 +121,6 @@ async function reconcileCluster(
 
   // Phase 2: Send only unresolved claims to LLM
   const unresolvedClaims = [...unresolvedIndices].map((i) => claims[i]!);
-  const indexMap = [...unresolvedIndices]; // maps LLM index → original index
 
   const claimList = unresolvedClaims
     .map(

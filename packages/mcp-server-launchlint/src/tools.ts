@@ -10,6 +10,7 @@ import {
   toJSON,
   llm,
   cleanJsonResponse,
+  getSkippedClusterCount,
   type AuditReport,
   type Claim,
   type ClaimChange,
@@ -228,17 +229,32 @@ async function runAudit(
     severity: scoreSeverity(c, surfaceTypes),
   }));
 
-  // 7. Build report
+  // 7. Build warnings
+  const warnings: string[] = [];
+  const skipped = getSkippedClusterCount();
+  if (skipped > 0) {
+    warnings.push(
+      `${skipped} topic cluster${skipped > 1 ? "s" : ""} skipped due to LLM errors — some conflicts may not have been detected`,
+    );
+  }
+  if (surfaces.length < urls.length) {
+    warnings.push(
+      `${urls.length - surfaces.length} URL${urls.length - surfaces.length > 1 ? "s" : ""} failed to crawl`,
+    );
+  }
+
+  // 8. Build report
   const report: AuditReport = {
     id: `audit_${Date.now()}`,
     createdAt: new Date().toISOString(),
     surfaces: surfaces.map((s) => ({
       ...s,
-      rawText: "", // Don't include raw text in report
-      rawHtml: "", // Don't include raw HTML in report
+      rawText: "",
+      rawHtml: "",
     })),
     claims: allClaims,
     conflicts,
+    warnings,
     summary: {
       surfacesScanned: surfaces.length,
       claimsExtracted: allClaims.length,

@@ -1,5 +1,5 @@
 import Anthropic from "@anthropic-ai/sdk";
-import { cleanJsonResponse } from "./utils.js";
+import { cleanJsonResponse, detectImageMediaType, type ImageMediaType } from "./utils.js";
 import { getLlmConcurrency } from "./config.js";
 import { logger } from "./logger.js";
 
@@ -177,7 +177,7 @@ async function llmVisionAnthropic(
       type: "image" as const,
       source: {
         type: "base64" as const,
-        media_type: "image/png" as const,
+        media_type: detectImageMediaType(img),
         data: img.toString("base64"),
       },
     }),
@@ -275,7 +275,7 @@ async function llmVisionOpenAI(
   const imageContent: any[] = images.map((img) => ({
     type: "image_url",
     image_url: {
-      url: `data:image/png;base64,${img.toString("base64")}`,
+      url: `data:${detectImageMediaType(img)};base64,${img.toString("base64")}`,
     },
   }));
 

@@ -30,12 +30,14 @@ function shouldLog(level: LogLevel): boolean {
 function write(level: LogLevel, message: string, data?: Record<string, unknown>): void {
   if (!shouldLog(level)) return;
 
-  const entry = {
+  const entry: Record<string, unknown> = {
     level,
     ts: new Date().toISOString(),
     msg: message,
-    ...data,
   };
+  if (data) {
+    entry.data = data;
+  }
 
   process.stderr.write(JSON.stringify(entry) + "\n");
 }

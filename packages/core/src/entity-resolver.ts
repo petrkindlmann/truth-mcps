@@ -67,10 +67,15 @@ export async function resolveEntities(claims: Claim[]): Promise<Claim[]> {
     }
   }
 
-  if (ambiguousPairs.length > 0 && ambiguousPairs.length <= 20) {
-    const merges = await llmResolvePairs(ambiguousPairs);
-    for (const [a, b] of merges) {
-      union(a, b);
+  // Process ambiguous pairs in batches of 20
+  if (ambiguousPairs.length > 0) {
+    const BATCH_SIZE = 20;
+    for (let i = 0; i < ambiguousPairs.length; i += BATCH_SIZE) {
+      const batch = ambiguousPairs.slice(i, i + BATCH_SIZE);
+      const merges = await llmResolvePairs(batch);
+      for (const [a, b] of merges) {
+        union(a, b);
+      }
     }
   }
 

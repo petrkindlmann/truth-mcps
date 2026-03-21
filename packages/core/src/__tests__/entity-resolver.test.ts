@@ -137,9 +137,10 @@ describe("resolveEntities", () => {
     expect(result[1]!.topic).toBe("api-quota");
   });
 
-  it("does NOT call LLM when there are more than 20 ambiguous pairs", async () => {
+  it("batches LLM calls when there are more than 20 ambiguous pairs", async () => {
     const { llm } = await import("../llm.js");
     const mockLlm = vi.mocked(llm);
+    mockLlm.mockResolvedValue(JSON.stringify({ matches: [] }));
 
     const { resolveEntities } = await import("../entity-resolver.js");
 
@@ -152,7 +153,9 @@ describe("resolveEntities", () => {
 
     await resolveEntities(claims);
 
-    expect(mockLlm).not.toHaveBeenCalled();
+    // Should be called in batches of 20, so multiple calls (231 pairs / 20 = 12 batches)
+    expect(mockLlm).toHaveBeenCalled();
+    expect(mockLlm.mock.calls.length).toBeGreaterThan(1);
   });
 
   it("returns claims unchanged for a single topic input", async () => {

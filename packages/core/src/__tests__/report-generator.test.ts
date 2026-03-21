@@ -24,6 +24,7 @@ function makeReport(overrides?: Partial<AuditReport>): AuditReport {
         rawHtml: "<div>Pro plan $59/mo</div>",
       },
     ],
+    warnings: overrides?.warnings ?? [],
     claims: overrides?.claims ?? [
       {
         id: "claim-1",

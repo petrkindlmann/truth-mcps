@@ -31,7 +31,7 @@ describe("logger", () => {
     const parsed = JSON.parse(output.trim());
     expect(parsed.level).toBe("warn");
     expect(parsed.msg).toBe("something went wrong");
-    expect(parsed.detail).toBe("test");
+    expect(parsed.data.detail).toBe("test");
     expect(parsed.ts).toBeDefined();
   });
 

@@ -67,6 +67,7 @@ export interface AuditReport {
   surfaces: Surface[];
   claims: Claim[];
   conflicts: Conflict[];
+  warnings: string[];
   summary: {
     surfacesScanned: number;
     claimsExtracted: number;

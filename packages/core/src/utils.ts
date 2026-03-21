@@ -63,6 +63,51 @@ export function generateId(prefix: string): string {
   return `${prefix}_${randomUUID().slice(0, 8)}`;
 }
 
+export type ImageMediaType = "image/jpeg" | "image/png" | "image/gif" | "image/webp";
+
+/**
+ * Detect image media type from buffer magic bytes.
+ * Falls back to "image/png" if unrecognized.
+ */
+export function detectImageMediaType(buf: Buffer): ImageMediaType {
+  if (buf.length < 4) return "image/png";
+
+  // PNG: 89 50 4E 47
+  if (buf[0] === 0x89 && buf[1] === 0x50 && buf[2] === 0x4e && buf[3] === 0x47) {
+    return "image/png";
+  }
+  // JPEG: FF D8 FF
+  if (buf[0] === 0xff && buf[1] === 0xd8 && buf[2] === 0xff) {
+    return "image/jpeg";
+  }
+  // GIF: 47 49 46 38
+  if (buf[0] === 0x47 && buf[1] === 0x49 && buf[2] === 0x46 && buf[3] === 0x38) {
+    return "image/gif";
+  }
+  // WebP: 52 49 46 46 ... 57 45 42 50
+  if (
+    buf.length >= 12 &&
+    buf[0] === 0x52 && buf[1] === 0x49 && buf[2] === 0x46 && buf[3] === 0x46 &&
+    buf[8] === 0x57 && buf[9] === 0x45 && buf[10] === 0x42 && buf[11] === 0x50
+  ) {
+    return "image/webp";
+  }
+
+  return "image/png"; // fallback
+}
+
+/**
+ * Parse content-type header to an Anthropic-compatible image media type.
+ */
+export function parseImageContentType(contentType: string): ImageMediaType {
+  const ct = contentType.toLowerCase();
+  if (ct.includes("jpeg") || ct.includes("jpg")) return "image/jpeg";
+  if (ct.includes("webp")) return "image/webp";
+  if (ct.includes("gif")) return "image/gif";
+  if (ct.includes("png")) return "image/png";
+  return "image/png"; // fallback
+}
+
 /**
  * Validates a URL is safe to fetch server-side (no SSRF).
  * Allows only http/https, rejects private IPs, localhost, and metadata endpoints.

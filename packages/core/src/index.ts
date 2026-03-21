@@ -27,7 +27,14 @@ export { toJSON, toMarkdown } from "./report-generator.js";
 export { compareVisual } from "./visual-comparator.js";
 export { llm, llmVision } from "./llm.js";
 export type { LlmOptions } from "./llm.js";
-export { cleanJsonResponse, generateId, validateUrlForFetch } from "./utils.js";
+export {
+  cleanJsonResponse,
+  generateId,
+  validateUrlForFetch,
+  detectImageMediaType,
+  parseImageContentType,
+} from "./utils.js";
+export type { ImageMediaType } from "./utils.js";
 export {
   normalizePrice,
   normalizeNumeric,

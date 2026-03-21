@@ -104,7 +104,7 @@ Respond with valid JSON only:
     JSON.parse(cleanJsonResponse(response)),
   );
 
-  return parsed.claims
+  const claims = parsed.claims
     .filter((c) => {
       // Filter out competitor and historical claims by default
       if (c.speaker && c.speaker !== "company") return false;
@@ -128,4 +128,13 @@ Respond with valid JSON only:
       },
       sourceSection: c.source_section,
     }));
+
+  // Deduplicate claims with the same topic + normalized text from overlapping stateTexts
+  const seen = new Set<string>();
+  return claims.filter((c) => {
+    const key = `${c.topic}::${c.text.toLowerCase().trim()}`;
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
 }

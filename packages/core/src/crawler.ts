@@ -158,11 +158,15 @@ async function expandPageStates(page: Page): Promise<{ stateLabel: string; text:
         clickedLabels.add(label);
 
         try {
+          const textBefore = await getPageText(page);
           await toggle.click();
           await page.waitForTimeout(500);
 
           const toggledText = await getPageText(page);
-          states.push({ stateLabel: `toggle: ${label}`, text: toggledText });
+          // Only capture if the page content actually changed
+          if (toggledText !== textBefore) {
+            states.push({ stateLabel: `toggle: ${label}`, text: toggledText });
+          }
         } catch {
           // Toggle click failed
         }
@@ -215,21 +219,35 @@ export async function crawlSurface(
   }
 }
 
+const CRAWL_CONCURRENCY = 3;
+
 /**
- * Crawls multiple URLs. Continues on failure — failed URLs are skipped
- * and errors are logged to stderr.
+ * Crawls multiple URLs with limited concurrency.
+ * Continues on failure — failed URLs are skipped and logged.
  */
 export async function crawlMultiple(urls: string[]): Promise<Surface[]> {
-  const results: Surface[] = [];
-  for (const url of urls) {
-    try {
-      results.push(await crawlSurface(url));
-    } catch (err) {
-      const msg = err instanceof Error ? err.message : String(err);
-      logger.warn("Failed to crawl URL", { url, error: msg });
+  const results: (Surface | null)[] = new Array(urls.length).fill(null);
+
+  // Process in batches of CRAWL_CONCURRENCY
+  for (let i = 0; i < urls.length; i += CRAWL_CONCURRENCY) {
+    const batch = urls.slice(i, i + CRAWL_CONCURRENCY);
+    const batchResults = await Promise.all(
+      batch.map(async (url, batchIdx) => {
+        try {
+          return await crawlSurface(url);
+        } catch (err) {
+          const msg = err instanceof Error ? err.message : String(err);
+          logger.warn("Failed to crawl URL", { url, error: msg });
+          return null;
+        }
+      }),
+    );
+    for (let j = 0; j < batchResults.length; j++) {
+      results[i + j] = batchResults[j];
     }
   }
-  return results;
+
+  return results.filter((r): r is Surface => r !== null);
 }
 
 export async function captureScreenshot(url: string): Promise<Buffer> {
