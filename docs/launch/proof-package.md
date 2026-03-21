@@ -93,3 +93,24 @@ Then make 3 crops:
 - [ ] If synthetic data, label as "demo data" in small text
 - [ ] If real audit, say "real audit from live pages"
 - [ ] Redact company name if needed, but keep the numbers visible
+
+## What to Avoid
+
+- Full-page screenshots with tiny unreadable text
+- Raw JSON walls without highlighting
+- Synthetic claims presented as if they were real
+- Five different examples in one post (one strong receipt beats five weak ones)
+
+## Content Files Ready for Publishing
+
+All copy-paste ready in `docs/launch/content/`:
+
+| File | Channel | Format |
+|------|---------|--------|
+| `product-hunt.md` | Product Hunt | Headline + tagline + description + asset markers |
+| `reddit.md` | r/SaaS, r/startups | Founder-style post + 1 screenshot |
+| `linkedin.md` | LinkedIn feed | Short proof-led post |
+| `linkedin-carousel.md` | LinkedIn carousel | 8 slides with text + image specs |
+| `twitter-thread.md` | Twitter/X | 7 tweets with image markers |
+| `mcp-directory-listings.md` | mcp.so, smithery.ai | 4 server descriptions (text only) |
+| `devto-blog-post.md` | dev.to, Hashnode | ~1200 word technical article |
