@@ -1,9 +1,9 @@
-# LinkedIn Post — proof-first version
+# LinkedIn Post — Final Version
 
 After a pricing change, the pricing page gets updated.
 
 The help docs do not.
-The changelog reflects the old limit.
+The changelog keeps the old limit.
 Support gets the ticket.
 
 That is a very normal SaaS ops failure, and almost nobody has tooling for it.
@@ -15,5 +15,5 @@ Example: one sample audit scanned 3 surfaces, extracted 34 claims, and found 4 c
 If you own launches, pricing updates, or help-center accuracy, I'd love your feedback: github.com/petrkindlmann/truth-mcps
 
 ## Assets
-- [CAROUSEL: slide 1 = contradiction quote, slide 2 = report summary, slide 3 = recommendation]
-- Best if this is a real audit or clearly labeled demo data
+- [Use a 3-slide carousel: contradiction, summary, recommendation]
+- [Best-performing version will use a real company audit, not synthetic demo data]

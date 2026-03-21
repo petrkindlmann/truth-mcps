@@ -1,67 +1,95 @@
-# Proof Package Guide
+# Proof Package — Final System
 
-## Core Principle
-Lead every post with one real mismatch, then prove it in 3 layers:
-1. The source pages: pricing says X, help docs say Y
-2. The audit result: 3 surfaces, 34 claims, 4 conflicts
-3. The consequence: support tickets, confused buyers, shipped-inconsistent messaging
+## The 4 Receipts
 
-## Asset Order (use in every channel)
+Use the same 4 assets everywhere:
 
-### Screenshot 1: The Contradiction
-- Two conflicting page snippets side by side
-- Exact claims highlighted with boxes/arrows
-- Crop tightly around the contradiction, not full-page
-- If synthetic, label "demo data". If real, say "real audit from live pages"
+| Receipt | What it shows | How to make it |
+|---------|--------------|----------------|
+| Receipt 1 | Side-by-side crop of conflicting claims on live pages | Screenshot both pages, crop to the exact lines, place side by side, highlight with red boxes |
+| Receipt 2 | LaunchLint summary: 3 surfaces, 34 claims, 4 conflicts | Screenshot the JSON output or format it clean |
+| Receipt 3 | One conflict block with severity, explanation, recommendation | Crop from the JSON output |
+| Receipt 4 | Optional "fixed" screenshot after the update | Screenshot the corrected page |
 
-### Screenshot 2: The Report Summary
-- LaunchLint JSON output showing surfacesScanned, claimsExtracted, conflictsFound
-- Also show contradictions vs coverageGaps counts
+## Best Post Formula
 
-### Screenshot 3: One Conflict Detail
-- A single conflict object showing:
-  - topic
-  - severity: "critical"
-  - claims with surfaceUrl and text
-  - explanation
-  - recommendation
+1. Show one embarrassing contradiction
+2. Show the tool catching it
+3. Show the exact output
+4. Say what got fixed
 
-### Screenshot 4 (optional): The Fix
-- "After" screenshot showing the corrected page
+## Demo Data (use until you have a real audit)
 
-## Best Viral Angles
+From the repo examples:
+- 3 surfaces scanned
+- 34 claims extracted
+- 4 conflicts found (3 contradictions, 1 coverage gap)
+- "Up to 10 team members" vs "The Pro plan supports up to 15 collaborators"
+- "10,000 API calls/month" vs "Pro plan now includes 15,000 API calls per month"
+- "14-day free trial" vs "Your free trial lasts 7 days"
 
-These hooks outperform feature lists:
+## How to Get Real Proof
 
-- "We ran this on 3 pages and found 4 contradictions in 2 minutes"
-- "Your pricing page says 10 seats. Your docs say 15. Nobody owns this bug."
-- "Lighthouse catches slow pages. Percy catches pixel diffs. What catches factual contradictions?"
-- "We audited our own launch surfaces and found the changelog, pricing page, and docs disagreed"
+```bash
+# Add to your MCP config, then ask your agent:
+"Lint these pages for consistency:
+ https://example.com/pricing
+ https://help.example.com/plans
+ https://example.com/changelog"
+```
 
-## How to Get Real Data
+Capture from the result:
+1. The summary block (surfacesScanned, claimsExtracted, conflictsFound)
+2. The strongest single contradiction (two claims, different numbers)
+3. The exact quoted text from each source page
+4. The recommendation
 
-1. Pick 3 real URLs from one product (your own or a public SaaS)
-2. Run: `npx mcp-server-launchlint` with those URLs
-3. Choose the single clearest contradiction from the output
-4. Screenshot the quoted lines from both pages
-5. Screenshot the report summary
-6. Write whether the audit led to a fix
-
-## Strongest "Proof" Lines
-
-Not technical — outcome-driven:
-- "We found 4 conflicts before launch"
-- "One high-traffic help article still had the old plan name"
-- "Marketing hero image still showed the pre-redesign nav"
-- "Pricing and Stripe agreed, docs were stale"
+Then make 3 crops:
+- Source page A quote (highlighted)
+- Source page B quote (highlighted)
+- Report snippet (JSON or formatted)
 
 ## Per-Channel Asset Rules
 
-| Channel | Assets | Notes |
-|---------|--------|-------|
-| Product Hunt | 3 screenshots | Contradiction, summary, one conflict detail |
-| Reddit | 1 screenshot only | The single strongest contradiction. Less is more. |
-| LinkedIn | Carousel (3 slides) | Contradiction → summary → recommendation |
-| Twitter/X | 2 images | Tweet 1: contradiction. Tweet 4: JSON summary. |
-| dev.to | Inline code blocks | JSON output snippets, no screenshots needed |
-| MCP directories | None | Text-only listings |
+| Channel | How many assets | What to use |
+|---------|----------------|-------------|
+| Product Hunt | 3 images | Receipt 1 (hero), Receipt 2, Receipt 3 |
+| Reddit | 1 image only | Receipt 1 (the contradiction). Less is more on Reddit. |
+| LinkedIn | 3-slide carousel | Slide 1: Receipt 1, Slide 2: Receipt 2, Slide 3: Receipt 3 |
+| Twitter/X | 2 images | Tweet 1: Receipt 1, Tweet 4: Receipt 2 |
+| dev.to | Inline code blocks | JSON snippets, no screenshots needed |
+| MCP directories | None | Text-only |
+
+## LinkedIn Carousel Script
+
+### Slide 1 — The Hook
+**Text overlay:** "Your pricing page says 10 seats. Your docs say 15."
+**Image:** Side-by-side crop of pricing page and help docs with conflicting lines highlighted in red
+**Caption:** Nobody owns this bug.
+
+### Slide 2 — The Audit
+**Text overlay:** "3 surfaces scanned. 34 claims extracted. 4 conflicts found."
+**Image:** Clean screenshot of the LaunchLint JSON summary block
+**Caption:** LaunchLint crawled the pricing page, help docs, and changelog.
+
+### Slide 3 — The Fix
+**Text overlay:** "Critical: seat limit mismatch"
+**Image:** The conflict object showing severity, explanation, and recommendation
+**Caption:** Exact quotes, severity, and what to fix. Open source: github.com/petrkindlmann/truth-mcps
+
+## Viral Hooks (ranked by strength)
+
+1. "Your pricing page says 10 seats. Your docs say 15."
+2. "We ran this on 3 pages and found 4 contradictions."
+3. "Nobody owns this bug."
+4. "Lighthouse catches slow pages. What catches factual contradictions?"
+5. "We audited our own launch and found the changelog, pricing, and docs disagreed."
+
+## Screenshot Creation Checklist
+
+- [ ] Crop tightly — contradiction text only, not full pages
+- [ ] Highlight the exact conflicting text with red boxes or arrows
+- [ ] Use consistent font/background for side-by-side comparison
+- [ ] If synthetic data, label as "demo data" in small text
+- [ ] If real audit, say "real audit from live pages"
+- [ ] Redact company name if needed, but keep the numbers visible
