@@ -51,7 +51,7 @@ Then ask your agent:
 - `compare_claims` — Diff claims between before/after URLs
 
 ### DemoDrift
-- `audit_page_assets` — Find stale product screenshots on a page
+- `audit_page_assets` — Find stale product screenshots on a page (max 30 images)
 - `find_screenshots` — Classify images as product screenshots vs other
 - `check_freshness` — Check if a single screenshot matches current product
 
@@ -60,7 +60,7 @@ Then ask your agent:
 - `compare_plan` — Drill into one plan's consistency
 
 ### SupportTruth
-- `audit_helpcenter` — Scan help center for outdated articles
+- `audit_helpcenter` — Scan help center for outdated articles (requires at least one reference URL)
 - `check_article` — Check a single article for accuracy
 - `prioritize_updates` — Get top N articles to fix first
 
@@ -71,14 +71,23 @@ Then ask your agent:
 ANTHROPIC_API_KEY=sk-ant-...
 
 # Optional: use OpenAI instead
-TRUTH_LLM_PROVIDER=openai
+TRUTH_LLM_PROVIDER=openai    # "anthropic" (default) or "openai"
 OPENAI_API_KEY=sk-...
-TRUTH_LLM_MODEL=gpt-4o
+TRUTH_LLM_MODEL=gpt-4o       # default: claude-sonnet-4-20250514 for Anthropic
+
+# Optional: PlanTruth Stripe integration
+STRIPE_SECRET_KEY=sk_live_... # read-only, used as billing source of truth
+
+# Optional: runtime tuning
+TRUTH_CRAWL_TIMEOUT_MS=30000  # page load timeout in ms (default: 30000)
+TRUTH_USER_AGENT="..."        # custom User-Agent for Playwright
+TRUTH_LLM_CONCURRENCY=5       # max concurrent LLM calls (default: 5)
+TRUTH_LOG_LEVEL=warn           # debug | info | warn | error | silent
 ```
 
 ## Optional Dependencies
 
-These are loaded dynamically and only needed if you use the features that require them:
+Loaded dynamically — only needed if you use the features that require them:
 
 ```bash
 # For OpenAI provider (instead of Anthropic)
@@ -90,24 +99,49 @@ npm install stripe
 
 ## Architecture
 
-All servers share a core engine (`packages/core`):
+All servers share a core engine (`packages/core`), bundled into each server via esbuild:
 
 ```
-URL(s) → crawler (Playwright, stateful)
-       → claim extractor (LLM, with provenance)
-       → normalizer (deterministic pre-comparison)
-       → entity resolver (string similarity + LLM fallback)
-       → comparator (cluster-level, rules-first)
-       → severity scorer (surface authority model)
-       → report generator (JSON/Markdown)
+URL(s) → crawler (Playwright, stateful — expands toggles/accordions)
+       → claim extractor (LLM, with provenance: subject, speaker, temporal context)
+       → normalizer (deterministic: prices, units, plan names, numbers)
+       → entity resolver (string similarity + union-find + LLM fallback)
+       → comparator (cluster-level reconciliation, rules-first, LLM-second)
+       → severity scorer (surface authority model, contradiction vs coverage-gap)
+       → report generator (JSON/Markdown, escaped)
 ```
+
+### Core Modules (13)
+
+| Module | Purpose |
+|--------|---------|
+| `types.ts` | Shared types: Surface, Claim, Conflict, AuditReport, etc. |
+| `llm.ts` | Unified LLM interface (Anthropic/OpenAI) with retry, timeout, concurrency limiter |
+| `crawler.ts` | Playwright crawler with SSRF protection, stateful page expansion |
+| `claim-extractor.ts` | LLM claim extraction with provenance fields, prompt injection protection |
+| `comparator.ts` | Cluster-level conflict detection, deterministic rules + LLM |
+| `entity-resolver.ts` | Union-find with LLM fallback for semantic topic matching |
+| `severity-scorer.ts` | Surface authority model (pricing > app > docs > helpcenter > changelog) |
+| `report-generator.ts` | JSON and Markdown output with Markdown escaping |
+| `visual-comparator.ts` | Vision model staleness comparison with SSRF/timeout protection |
+| `normalizer.ts` | Deterministic pre-normalization (prices, units, plan names, numbers) |
+| `utils.ts` | SSRF validation (IPv4 + IPv6), JSON extraction from LLM responses |
+| `logger.ts` | Structured JSON logger to stderr, configurable log level |
+| `config.ts` | Runtime config from env vars (timeout, User-Agent, concurrency) |
+
+### Security
+
+- SSRF protection on all Playwright navigation and image fetches (blocks private IPs, localhost, IPv6 private ranges)
+- Prompt injection protection (XML data tags, system instructions)
+- LLM call timeouts (60s)
+- Stripe key via env var (never in tool arguments or error messages)
 
 ## Development
 
 ```bash
 pnpm install
-pnpm run build
-pnpm run test
+pnpm run build    # tsc + esbuild bundle
+pnpm run test     # 147 tests
 ```
 
 ## Local Development
@@ -132,6 +166,23 @@ Then point your MCP config to the local build:
   }
 }
 ```
+
+## Testing
+
+147 tests across 10 test files:
+
+| Test file | Tests | What it covers |
+|-----------|-------|---------------|
+| `normalizer.test.ts` | 50 | Price/number/unit/plan normalization, deterministic equivalence |
+| `utils.test.ts` | 25 | JSON extraction, SSRF validation (IPv4 + IPv6) |
+| `severity-scorer.test.ts` | 15 | Claim types, surface authority, coverage gaps |
+| `crawler.test.ts` | 15 | URL classification (guessSurfaceType) |
+| `report-generator.test.ts` | 12 | JSON/Markdown output, sections, sorting |
+| `entity-resolver.test.ts` | 8 | Union-find, transitive closure, LLM fallback, caps |
+| `claim-extractor.test.ts` | 7 | Extraction, filtering, provenance fields |
+| `comparator.test.ts` | 6 | Deterministic comparison rules |
+| `comparator-integration.test.ts` | 6 | Cluster reconciliation, LLM failure handling |
+| `logger.test.ts` | 3 | Structured output, log level filtering |
 
 ## What this is NOT
 
