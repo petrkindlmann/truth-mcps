@@ -43,6 +43,7 @@ export {
   normalizeTopic,
   areClaimsDeterministicallyEquivalent,
 } from "./normalizer.js";
+export { normalizeTopicsGlobally } from "./topic-normalizer.js";
 export { logger } from "./logger.js";
 export type { LogLevel } from "./logger.js";
 export { getCrawlTimeoutMs, getUserAgent, getLlmConcurrency } from "./config.js";

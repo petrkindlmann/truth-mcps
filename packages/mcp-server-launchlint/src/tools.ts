@@ -4,6 +4,7 @@ import {
   crawlMultiple,
   crawlSurface,
   extractClaims,
+  normalizeTopicsGlobally,
   resolveEntities,
   findConflicts,
   scoreSeverity,
@@ -141,11 +142,12 @@ export function registerTools(server: McpServer): void {
           extractClaims(afterSurface),
         ]);
 
-        // Resolve entities across both sets for consistent topic matching
-        const allClaims = await resolveEntities([
+        // Global topic normalization + entity resolution for consistent matching
+        let allClaims = await normalizeTopicsGlobally([
           ...beforeClaims,
           ...afterClaims,
         ]);
+        allClaims = await resolveEntities(allClaims);
         beforeClaims = allClaims.filter(
           (c) => c.surfaceUrl === beforeSurface.url,
         );
@@ -217,7 +219,10 @@ async function runAudit(
     }
   }
 
-  // 4. Resolve entities
+  // 4. Global topic normalization (sees all claims across all surfaces)
+  allClaims = await normalizeTopicsGlobally(allClaims);
+
+  // 5. Resolve entities (safety net for any remaining similar topics)
   allClaims = await resolveEntities(allClaims);
 
   // 5. Find conflicts
@@ -241,6 +246,14 @@ async function runAudit(
     warnings.push(
       `${urls.length - surfaces.length} URL${urls.length - surfaces.length > 1 ? "s" : ""} failed to crawl`,
     );
+  }
+  // Warn about truncated pages
+  for (const s of surfaces) {
+    if (s.rawText.length >= 12_000) {
+      warnings.push(
+        `Page "${s.title}" (${s.url}) was truncated at 20K characters — claims from content beyond this point may be missed`,
+      );
+    }
   }
 
   // 8. Build report
