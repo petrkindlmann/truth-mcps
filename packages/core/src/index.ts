@@ -36,3 +36,7 @@ export {
   normalizeTopic,
   areClaimsDeterministicallyEquivalent,
 } from "./normalizer.js";
+export { logger } from "./logger.js";
+export type { LogLevel } from "./logger.js";
+export { getCrawlTimeoutMs, getUserAgent, getLlmConcurrency } from "./config.js";
+export { guessSurfaceType } from "./crawler.js";

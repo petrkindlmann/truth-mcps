@@ -1,8 +1,8 @@
-# Final Completion Audit — 2026-03-20
+# Final Completion Audit — 2026-03-21
 
-## Status: ~98% complete. Production-ready. P0+P1+P2 phases 1-4 done.
+## Status: Complete. All buildable items done.
 
-## P0 — Must fix before release ✅
+## P0 — Must fix before release ✅ (10/10)
 - [x] SSRF: Add validateUrlForFetch to crawlSurface and captureScreenshot
 - [x] LLM timeouts: Add AbortSignal.timeout(60_000) to all SDK calls
 - [x] Fix billing period equivalent:true bug in comparator.ts
@@ -14,7 +14,7 @@
 - [x] Fix normalizePrice multi-match break bug
 - [x] Fetch timeout in visual-comparator.ts and demodrift
 
-## P1 — Should fix before launch ✅
+## P1 — Should fix before launch ✅ (9/9)
 - [x] SupportTruth: require reference URL or return explicit error
 - [x] DemoDrift: deduplicate base64 screenshot output (move to top level)
 - [x] DemoDrift: cap max images (30)
@@ -53,17 +53,19 @@
 - [x] Unit tests for findConflicts/reconcileCluster with mocked LLM (6 tests)
 - [x] Unit tests for guessSurfaceType (15 tests)
 - [x] comparator deterministic rules tests (6 tests)
-- [x] Total: 136 tests passing across 8 test files
+- [x] resolveEntities tests with mocked LLM (8 tests)
+- [x] Logger tests (3 tests)
+- [x] Total: 147 tests passing across 10 test files
 
-## Remaining (future improvements)
-- [ ] Structured logging (replace raw process.stderr.write with log levels)
-- [ ] Configurable crawl timeout (currently hardcoded 30s)
-- [ ] Configurable User-Agent (currently hardcoded Chrome 131 on macOS)
-- [ ] Rate limiting / circuit breaker for LLM calls under concurrent load
-- [ ] MCP server integration tests (1 per tool, mocked LLM, using MCP client SDK)
-- [ ] resolveEntities tests with mocked LLM
+### Phase 5: Production polish ✅
+- [x] Structured logging (logger.ts with JSON lines to stderr, configurable via TRUTH_LOG_LEVEL)
+- [x] Configurable crawl timeout (TRUTH_CRAWL_TIMEOUT_MS env var, default 30s)
+- [x] Configurable User-Agent (TRUTH_USER_AGENT env var)
+- [x] LLM concurrency limiter (TRUTH_LLM_CONCURRENCY env var, default 5, semaphore-based)
+- [x] CI integration (GitHub Actions workflow: build + test on push/PR)
+
+## Deferred (requires product decisions or external infra)
 - [ ] Support authenticated page crawling
-- [ ] CI integration (GitHub Action)
 - [ ] Scheduled/recurring audits
-- [ ] MCP marketplace listings
+- [ ] MCP marketplace listings (requires npm publish)
 - [ ] PromiseLedger skill (deferred per docs/portfolio.md)

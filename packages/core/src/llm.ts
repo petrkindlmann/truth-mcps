@@ -1,5 +1,7 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { cleanJsonResponse } from "./utils.js";
+import { getLlmConcurrency } from "./config.js";
+import { logger } from "./logger.js";
 
 const provider = process.env.TRUTH_LLM_PROVIDER ?? "anthropic";
 const model =
@@ -8,6 +10,31 @@ const model =
 
 const MAX_RETRIES = 2;
 const LLM_TIMEOUT_MS = 60_000;
+
+// ── Concurrency semaphore ───────────────────────────────────────────
+
+let activeCalls = 0;
+const waitQueue: (() => void)[] = [];
+
+async function acquireLlmSlot(): Promise<void> {
+  const maxConcurrency = getLlmConcurrency();
+  if (activeCalls < maxConcurrency) {
+    activeCalls++;
+    return;
+  }
+  return new Promise<void>((resolve) => {
+    waitQueue.push(() => {
+      activeCalls++;
+      resolve();
+    });
+  });
+}
+
+function releaseLlmSlot(): void {
+  activeCalls--;
+  const next = waitQueue.shift();
+  if (next) next();
+}
 
 // ── Anthropic client ────────────────────────────────────────────────
 
@@ -49,30 +76,40 @@ export async function llm(
   prompt: string,
   options?: LlmOptions,
 ): Promise<string> {
-  if (provider === "anthropic") {
-    return llmAnthropic(prompt, options);
-  }
+  await acquireLlmSlot();
+  try {
+    if (provider === "anthropic") {
+      return await llmAnthropic(prompt, options);
+    }
 
-  if (provider === "openai") {
-    return llmOpenAI(prompt, options);
-  }
+    if (provider === "openai") {
+      return await llmOpenAI(prompt, options);
+    }
 
-  throw new Error(`Unsupported LLM provider: ${provider}`);
+    throw new Error(`Unsupported LLM provider: ${provider}`);
+  } finally {
+    releaseLlmSlot();
+  }
 }
 
 export async function llmVision(
   prompt: string,
   images: Buffer[],
 ): Promise<string> {
-  if (provider === "anthropic") {
-    return llmVisionAnthropic(prompt, images);
-  }
+  await acquireLlmSlot();
+  try {
+    if (provider === "anthropic") {
+      return await llmVisionAnthropic(prompt, images);
+    }
 
-  if (provider === "openai") {
-    return llmVisionOpenAI(prompt, images);
-  }
+    if (provider === "openai") {
+      return await llmVisionOpenAI(prompt, images);
+    }
 
-  throw new Error(`Unsupported LLM provider: ${provider}`);
+    throw new Error(`Unsupported LLM provider: ${provider}`);
+  } finally {
+    releaseLlmSlot();
+  }
 }
 
 // ── Anthropic implementations ───────────────────────────────────────
@@ -116,9 +153,11 @@ async function llmAnthropic(
       return block.text;
     } catch (err) {
       lastError = err instanceof Error ? err : new Error(String(err));
-      process.stderr.write(
-        `LLM JSON retry ${attempt + 1}/${attempts}: ${lastError.message}\n`,
-      );
+      logger.warn("LLM JSON retry", {
+        attempt: attempt + 1,
+        maxAttempts: attempts,
+        error: lastError.message,
+      });
     }
   }
 
@@ -214,9 +253,11 @@ async function llmOpenAI(
       return text;
     } catch (err) {
       lastError = err instanceof Error ? err : new Error(String(err));
-      process.stderr.write(
-        `LLM JSON retry ${attempt + 1}/${attempts}: ${lastError.message}\n`,
-      );
+      logger.warn("LLM JSON retry", {
+        attempt: attempt + 1,
+        maxAttempts: attempts,
+        error: lastError.message,
+      });
     }
   }
 

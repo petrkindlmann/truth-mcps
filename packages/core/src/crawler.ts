@@ -1,6 +1,8 @@
 import { chromium, type Browser, type Page } from "playwright";
 import type { Surface } from "./types.js";
 import { validateUrlForFetch } from "./utils.js";
+import { getCrawlTimeoutMs, getUserAgent } from "./config.js";
+import { logger } from "./logger.js";
 
 let browser: Browser | null = null;
 let browserLaunchPromise: Promise<Browser> | null = null;
@@ -116,9 +118,9 @@ async function expandPageStates(page: Page): Promise<{ stateLabel: string; text:
     const expandedText = await getPageText(page);
     states.push({ stateLabel: "expanded", text: expandedText });
   } catch (err) {
-    process.stderr.write(
-      `Warning: state expansion failed: ${err instanceof Error ? err.message : String(err)}\n`,
-    );
+    logger.warn("State expansion failed", {
+      error: err instanceof Error ? err.message : String(err),
+    });
   }
 
   // 2. Toggle pricing period switches (monthly ↔ annual)
@@ -183,12 +185,11 @@ export async function crawlSurface(
 
   const b = await getBrowser();
   const page = await b.newPage({
-    userAgent:
-      "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
+    userAgent: getUserAgent(),
   });
 
   try {
-    await page.goto(url, { waitUntil: "networkidle", timeout: 30_000 });
+    await page.goto(url, { waitUntil: "networkidle", timeout: getCrawlTimeoutMs() });
 
     const title = await page.title();
     const rawText = await getPageText(page);
@@ -225,7 +226,7 @@ export async function crawlMultiple(urls: string[]): Promise<Surface[]> {
       results.push(await crawlSurface(url));
     } catch (err) {
       const msg = err instanceof Error ? err.message : String(err);
-      process.stderr.write(`Warning: failed to crawl ${url}: ${msg}\n`);
+      logger.warn("Failed to crawl URL", { url, error: msg });
     }
   }
   return results;
@@ -237,12 +238,11 @@ export async function captureScreenshot(url: string): Promise<Buffer> {
 
   const b = await getBrowser();
   const page = await b.newPage({
-    userAgent:
-      "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
+    userAgent: getUserAgent(),
   });
 
   try {
-    await page.goto(url, { waitUntil: "networkidle", timeout: 30_000 });
+    await page.goto(url, { waitUntil: "networkidle", timeout: getCrawlTimeoutMs() });
     const screenshot = await page.screenshot({ fullPage: true, type: "png" });
     return Buffer.from(screenshot);
   } finally {

@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { llm } from "./llm.js";
 import { cleanJsonResponse, generateId } from "./utils.js";
+import { logger } from "./logger.js";
 import {
   areClaimsDeterministicallyEquivalent,
   normalizePrice,
@@ -210,10 +211,10 @@ Only include groups where relationship is NOT "equivalent" or "compatible".`;
     return conflicts;
   } catch (err) {
     skippedClusterCount++;
-    const msg = err instanceof Error ? err.message : String(err);
-    process.stderr.write(
-      `Warning: LLM comparison failed for topic "${topic}": ${msg}\n`,
-    );
+    logger.warn("LLM comparison failed for cluster", {
+      topic,
+      error: err instanceof Error ? err.message : String(err),
+    });
     return [];
   }
 }
