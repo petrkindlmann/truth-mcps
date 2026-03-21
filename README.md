@@ -181,8 +181,10 @@ Then point your MCP config to the local build:
 | `report-generator.test.ts` | 12 | JSON/Markdown output, sections, sorting |
 | `entity-resolver.test.ts` | 8 | Union-find, transitive closure, LLM fallback, caps |
 | `claim-extractor.test.ts` | 7 | Extraction, filtering, provenance fields |
-| `comparator.test.ts` | 6 | Deterministic comparison rules |
+| `comparator.test.ts` | 8 | Deterministic comparison rules, multi-number limits |
+| `topic-normalizer.test.ts` | 7 | Global normalization, LLM fallback, 100-claim cap |
 | `comparator-integration.test.ts` | 6 | Cluster reconciliation, LLM failure handling |
+| `visual-comparator.test.ts` | 3 | Buffer comparison, SSRF rejection, productArea hint |
 | `logger.test.ts` | 3 | Structured output, log level filtering |
 
 ## Project Docs

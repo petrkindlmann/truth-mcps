@@ -2,10 +2,23 @@
 
 ## Pre-launch
 - [ ] `npm publish` each server package
-- [ ] Verify `npx mcp-server-launchlint` works on a fresh machine
+- [ ] Verify `npx mcp-server-*` works on a fresh machine
+- [ ] Record 30-second demo GIF (LaunchLint against real URLs)
+- [ ] Create architecture diagram image from ASCII pipeline
+- [ ] Add demo GIF to root README
+- [ ] Add GitHub topics: `mcp`, `mcp-server`, `saas`, `consistency`, `audit`, `playwright`
+- [ ] Set GitHub repo description
+
+## Launch (see docs/launch/launch-plan.md for full plan)
+- [ ] Submit to MCP directories (mcp.so, smithery.ai, mcpmarket.com)
+- [ ] Product Hunt launch
+- [ ] Twitter/X thread
+- [ ] LinkedIn post
+- [ ] Reddit post (r/SaaS)
+- [ ] Technical blog post (dev.to)
 
 ## Post-launch
-- [ ] MCP server integration tests (1 per server, mocked LLM, using MCP client SDK)
+- [ ] MCP server integration tests (1 per server, mocked LLM)
 - [ ] MCP marketplace listings
 - [ ] SSE/HTTP transport (when MCP spec stabilizes)
 

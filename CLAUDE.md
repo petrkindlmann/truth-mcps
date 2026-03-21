@@ -22,6 +22,8 @@ truth-mcps/
 ├── scripts/
 │   └── bundle.js                # esbuild bundler (inlines core into servers)
 ├── docs/                        # Architecture, packaging, portfolio, naming
+│   ├── launch/                  # Launch plan and content briefs
+│   └── archive/                 # Superseded docs (BUILDSPEC, AUDIT)
 └── .github/workflows/ci.yml    # GitHub Actions CI
 ```
 
