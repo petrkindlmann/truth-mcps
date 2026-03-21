@@ -1,21 +1,19 @@
-# Reddit Post — Final Version
+# Reddit Post — Final
 
 ## Title
 We kept finding inconsistencies between our pricing page and help docs, so I built a tool for it
 
 ## Post
-We kept hitting the same problem: the app was fine, but the pages around it were inconsistent.
+We kept running into the same boring but expensive problem: the app was fine, but the surfaces around it disagreed.
 
-Example: pricing says "10 team members", help docs say "15 collaborators", changelog says something else again. Nobody was being careless. Different surfaces were just updated by different people at different times.
+The clearest example was stuff like this: pricing says "10 team members", help docs say "15 collaborators", changelog says something else again. Different people updated different pages on different schedules, and nobody owned the final "does this all still agree?" check.
 
-I realized none of the tools we already use were meant to catch this. QA tests behavior. Lighthouse checks performance/accessibility. Percy checks visuals. Vale checks writing. None answer: do these pages still agree on what the plan actually includes?
+I realized none of the tools we already used were meant to catch this. QA tests behavior. Lighthouse checks performance/accessibility. Percy checks visuals. Vale checks writing. None check whether your pricing page, docs, and changelog still agree on the same facts.
 
-So I built truth-mcps. The main server is LaunchLint: you give it a few URLs, it crawls them, extracts claims, and flags contradictions with exact quotes and recommendations. There are also separate tools for stale screenshots, pricing/Stripe mismatches, and outdated help-center articles.
+So I built truth-mcps. The main server is LaunchLint: you give it a few URLs, it crawls them, extracts claims, and flags contradictions with exact quotes and recommendations. Repo is here if anyone wants to poke holes in it: [github.com/petrkindlmann/truth-mcps](https://github.com/petrkindlmann/truth-mcps)
 
-Repo: [github.com/petrkindlmann/truth-mcps](https://github.com/petrkindlmann/truth-mcps)
-
-Still early. Public pages only for now, some edge cases will exist, and long audits are not instant. But it already feels more useful than manually cross-checking launch surfaces.
+Curious whether other SaaS teams run into this too, or if this is a very specific pain I've overfit on.
 
 ## Assets
-- [Attach only one screenshot: the single clearest contradiction]
-- [Optional first comment: paste one short conflict JSON object as proof]
+- Attach exactly one image: the strongest contradiction, not a product collage
+- First comment: paste one short JSON conflict block as proof
