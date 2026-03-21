@@ -111,7 +111,7 @@ URL(s) → crawler (Playwright, stateful — expands toggles/accordions)
        → report generator (JSON/Markdown, escaped)
 ```
 
-### Core Modules (13)
+### Core Modules (14)
 
 | Module | Purpose |
 |--------|---------|
@@ -125,7 +125,8 @@ URL(s) → crawler (Playwright, stateful — expands toggles/accordions)
 | `report-generator.ts` | JSON and Markdown output with Markdown escaping |
 | `visual-comparator.ts` | Vision model staleness comparison with SSRF/timeout protection |
 | `normalizer.ts` | Deterministic pre-normalization (prices, units, plan names, numbers) |
-| `utils.ts` | SSRF validation (IPv4 + IPv6), JSON extraction from LLM responses |
+| `topic-normalizer.ts` | Global cross-surface topic normalization via LLM |
+| `utils.ts` | SSRF validation (IPv4 + IPv6), JSON extraction, image type detection |
 | `logger.ts` | Structured JSON logger to stderr, configurable log level |
 | `config.ts` | Runtime config from env vars (timeout, User-Agent, concurrency) |
 
@@ -141,7 +142,7 @@ URL(s) → crawler (Playwright, stateful — expands toggles/accordions)
 ```bash
 pnpm install
 pnpm run build    # tsc + esbuild bundle
-pnpm run test     # 147 tests
+pnpm run test     # 159 tests
 ```
 
 ## Local Development
@@ -169,7 +170,7 @@ Then point your MCP config to the local build:
 
 ## Testing
 
-147 tests across 10 test files:
+159 tests across 12 test files:
 
 | Test file | Tests | What it covers |
 |-----------|-------|---------------|
@@ -183,6 +184,15 @@ Then point your MCP config to the local build:
 | `comparator.test.ts` | 6 | Deterministic comparison rules |
 | `comparator-integration.test.ts` | 6 | Cluster reconciliation, LLM failure handling |
 | `logger.test.ts` | 3 | Structured output, log level filtering |
+
+## Project Docs
+
+- [CHANGELOG.md](CHANGELOG.md) — release history
+- [TODO.md](TODO.md) — remaining work
+- [CLAUDE.md](CLAUDE.md) — instructions for Claude Code
+- [docs/architecture.md](docs/architecture.md) — core engine design
+- [docs/packaging.md](docs/packaging.md) — distribution strategy
+- [docs/portfolio.md](docs/portfolio.md) — product portfolio overview
 
 ## What this is NOT
 

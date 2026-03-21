@@ -2,9 +2,9 @@
 
 ## Repo name
 
-`truth-infrastructure`
+`truth-mcps`
 
-Not branded. Descriptive. Works as a GitHub org or monorepo name.
+Short, accurate. Says what's inside (MCP servers for truth auditing).
 
 ## Product names (frozen)
 

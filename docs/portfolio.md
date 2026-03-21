@@ -59,5 +59,4 @@ All MCPs share: page crawler, claim extractor, semantic comparator, entity resol
 - SaaS dashboard or web app
 - User accounts or billing
 - Hosted infrastructure
-- CI/CD (add later)
 - Docker (just npx)

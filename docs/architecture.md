@@ -4,7 +4,7 @@
 
 Internal package. Not published separately — bundled into each MCP server via esbuild.
 
-### Modules (13)
+### Modules (14)
 
 | Module | What it does | Used by |
 |--------|-------------|---------|
@@ -18,6 +18,7 @@ Internal package. Not published separately — bundled into each MCP server via 
 | `report-generator.ts` | JSON and Markdown output with Markdown character escaping | All |
 | `visual-comparator.ts` | Vision model comparison of screenshots with SSRF/timeout/size protection | DemoDrift |
 | `normalizer.ts` | Deterministic pre-normalization: prices, numbers, units, plan names, topics | All |
+| `topic-normalizer.ts` | Global cross-surface topic normalization via LLM (sees all claims before assigning canonical topics) | LaunchLint |
 | `utils.ts` | SSRF validation (IPv4 + IPv6 private ranges), JSON extraction from LLM responses, ID generation | All |
 | `logger.ts` | Structured JSON logger to stderr with configurable log level (TRUTH_LOG_LEVEL) | All |
 | `config.ts` | Runtime configuration from env vars (crawl timeout, User-Agent, LLM concurrency) | All |
@@ -27,8 +28,9 @@ Internal package. Not published separately — bundled into each MCP server via 
 ```
 URL(s) → crawler (Playwright, SSRF-validated, stateful expansion)
        → claim-extractor (LLM, provenance fields, prompt injection protection)
+       → topic-normalizer (global: one LLM call sees ALL claims, assigns canonical topics)
        → normalizer (deterministic: $49/mo = $49/month, seats = users, 10K = 10000)
-       → entity-resolver (string similarity + union-find + LLM fallback)
+       → entity-resolver (string similarity + union-find + batched LLM fallback)
        → comparator (cluster-level: deterministic rules first, LLM for unresolved)
        → severity-scorer (surface authority, contradiction vs coverage-gap)
        → report-generator (JSON/Markdown, escaped)
