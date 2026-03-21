@@ -36,8 +36,9 @@ export async function resolveEntities(claims: Claim[]): Promise<Claim[]> {
     const ra = find(a);
     const rb = find(b);
     if (ra !== rb) {
-      // Keep the shorter/simpler canonical name
-      if (ra <= rb) {
+      // Prefer the shorter topic as canonical (more concise = better label)
+      // Break ties lexicographically for determinism
+      if (ra.length < rb.length || (ra.length === rb.length && ra <= rb)) {
         parent.set(rb, ra);
       } else {
         parent.set(ra, rb);

@@ -100,7 +100,6 @@ const UNIT_SYNONYMS: Record<string, string> = {
   "api requests": "api-requests",
   "api call": "api-requests",
   "api request": "api-requests",
-  requests: "api-requests",
   "request quota": "api-requests",
 
   // Projects

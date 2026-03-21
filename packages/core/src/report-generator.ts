@@ -1,7 +1,7 @@
 import type { AuditReport } from "./types.js";
 
 function escapeMarkdown(text: string): string {
-  return text.replace(/([|*_~`\\])/g, "\\$1");
+  return text.replace(/([|*_~`\\#\[\]<>])/g, "\\$1");
 }
 
 export function toJSON(report: AuditReport): string {

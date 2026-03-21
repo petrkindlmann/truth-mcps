@@ -36,6 +36,10 @@ export async function compareVisual(
       throw new Error(`Image too large: ${contentLength} bytes (max 10MB)`);
     }
     const arrayBuffer = await response.arrayBuffer();
+    // Enforce size limit even when Content-Length header was missing/wrong
+    if (arrayBuffer.byteLength > 10_000_000) {
+      throw new Error(`Image too large: ${arrayBuffer.byteLength} bytes (max 10MB)`);
+    }
     images.push(Buffer.from(arrayBuffer));
   } else {
     images.push(marketingImage);

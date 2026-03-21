@@ -229,6 +229,7 @@ export async function compareTwoClaims(
   severity: Conflict["severity"];
   recommendation: string;
 }> {
+  resetSkippedClusterCount();
   const det = compareClaimsDeterministically(a, b);
   if (det) {
     return {

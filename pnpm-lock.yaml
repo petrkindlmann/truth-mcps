@@ -30,6 +30,9 @@ importers:
         specifier: ^3.24.0
         version: 3.25.76
     devDependencies:
+      '@types/node':
+        specifier: ^25.5.0
+        version: 25.5.0
       typescript:
         specifier: ^5.7.0
         version: 5.9.3
@@ -45,9 +48,6 @@ importers:
       '@modelcontextprotocol/sdk':
         specifier: ^1.12.0
         version: 1.27.1(zod@3.25.76)
-      '@truth-mcps/core':
-        specifier: workspace:*
-        version: link:../core
       playwright:
         specifier: ^1.58.2
         version: 1.58.2
@@ -73,9 +73,6 @@ importers:
       '@modelcontextprotocol/sdk':
         specifier: ^1.12.0
         version: 1.27.1(zod@3.25.76)
-      '@truth-mcps/core':
-        specifier: workspace:*
-        version: link:../core
       playwright:
         specifier: ^1.58.2
         version: 1.58.2
@@ -101,9 +98,6 @@ importers:
       '@modelcontextprotocol/sdk':
         specifier: ^1.12.0
         version: 1.27.1(zod@3.25.76)
-      '@truth-mcps/core':
-        specifier: workspace:*
-        version: link:../core
       playwright:
         specifier: ^1.58.2
         version: 1.58.2
@@ -129,9 +123,6 @@ importers:
       '@modelcontextprotocol/sdk':
         specifier: ^1.12.0
         version: 1.27.1(zod@3.25.76)
-      '@truth-mcps/core':
-        specifier: workspace:*
-        version: link:../core
       playwright:
         specifier: ^1.58.2
         version: 1.58.2

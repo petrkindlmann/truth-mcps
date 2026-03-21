@@ -21,4 +21,4 @@ jobs:
       - run: pnpm install
       - run: npx playwright install chromium
       - run: pnpm run build
-      - run: cd packages/core && pnpm test
+      - run: pnpm run test

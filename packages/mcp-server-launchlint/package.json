@@ -4,7 +4,9 @@
   "description": "Find inconsistencies across your pricing page, docs, and changelog before your customers do",
   "type": "module",
   "main": "dist/index.js",
-  "files": ["dist"],
+  "files": [
+    "dist"
+  ],
   "bin": {
     "mcp-server-launchlint": "dist/index.js"
   },
@@ -19,7 +21,7 @@
   "scripts": {
     "build": "echo bundled by root",
     "clean": "rm -rf dist",
-    "test": "vitest run"
+    "test": "echo no tests yet"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.39.0",

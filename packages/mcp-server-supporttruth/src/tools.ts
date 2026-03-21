@@ -820,6 +820,20 @@ export function registerTools(server: McpServer): void {
     },
     async ({ helpcenter_url, pricing_url, product_url, max_articles, top_n }) => {
       try {
+        if (!pricing_url && !product_url) {
+          return {
+            content: [{
+              type: "text" as const,
+              text: JSON.stringify({
+                error: "At least one reference URL (pricing_url or product_url) is required to compare articles against.",
+                helpcenterUrl: helpcenter_url,
+                articlesScanned: 0,
+              }, null, 2),
+            }],
+            isError: true,
+          };
+        }
+
         const allAudits = await runHelpcenterAudit(
           helpcenter_url,
           pricing_url,

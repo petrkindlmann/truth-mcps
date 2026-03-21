@@ -121,17 +121,18 @@ export function registerTools(server: McpServer): void {
       try {
         const full = await runPlanAudit(pricing_url, help_urls);
 
-        // Filter to the requested plan (fuzzy match on name)
-        const nameLower = plan_name.toLowerCase();
+        // Filter to the requested plan (word-boundary match, not substring)
+        const nameLower = plan_name.toLowerCase().trim();
+        const nameRegex = new RegExp(`\\b${nameLower.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`, "i");
         const matchingPlans = full.plans.filter((group) =>
           group.some((p) =>
-            p.planName.toLowerCase().includes(nameLower) ||
-            nameLower.includes(p.planName.toLowerCase()),
+            nameRegex.test(p.planName) ||
+            p.planName.toLowerCase().trim() === nameLower,
           ),
         );
         const matchingConflicts = full.conflicts.filter((c) =>
-          c.planName.toLowerCase().includes(nameLower) ||
-          nameLower.includes(c.planName.toLowerCase()),
+          nameRegex.test(c.planName) ||
+          c.planName.toLowerCase().trim() === nameLower,
         );
 
         return {
