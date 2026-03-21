@@ -758,6 +758,19 @@ export function registerTools(server: McpServer): void {
           }
         }
 
+        if (referenceSummaries.length === 0) {
+          return {
+            content: [{
+              type: "text" as const,
+              text: JSON.stringify({
+                error: "No reference surfaces could be loaded. Provide a valid pricing_url or product_url.",
+                articleUrl: article_url,
+              }, null, 2),
+            }],
+            isError: true,
+          };
+        }
+
         const audit = await auditSingleArticle(
           articleSurface,
           referenceSummaries,

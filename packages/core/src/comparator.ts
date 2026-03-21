@@ -40,13 +40,15 @@ export function compareClaimsDeterministically(
   }
 
   // Limit claims: normalize numbers and units
+  // Only declare equivalent if ALL numbers in both texts match
   if (a.type === "limit" && b.type === "limit") {
     const numsA = a.text.match(/\d[\d,.]*/g);
     const numsB = b.text.match(/\d[\d,.]*/g);
-    if (numsA && numsB) {
-      const na = normalizeNumeric(numsA[0]!);
-      const nb = normalizeNumeric(numsB[0]!);
-      if (na === nb) {
+    if (numsA && numsB && numsA.length === numsB.length) {
+      const normalizedA = numsA.map((n) => normalizeNumeric(n));
+      const normalizedB = numsB.map((n) => normalizeNumeric(n));
+      const allMatch = normalizedA.every((n, i) => n === normalizedB[i]);
+      if (allMatch) {
         return { equivalent: true, reason: "Numeric values match after normalization" };
       }
     }

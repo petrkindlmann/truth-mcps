@@ -396,34 +396,38 @@ async function readStripePlans(stripeKey: string): Promise<PlanData[]> {
   try {
     const stripe = new Stripe(stripeKey);
 
-    // Fetch all products with pagination
+    // Fetch all products with pagination (max 50 pages as safety guard)
     const products: StripeProduct[] = [];
     let hasMoreProducts = true;
     let productCursor: string | undefined;
-    while (hasMoreProducts) {
+    let productPages = 0;
+    while (hasMoreProducts && productPages < 50) {
       const resp = await stripe.products.list({
         limit: 100,
         active: true,
         ...(productCursor ? { starting_after: productCursor } : {}),
       });
       products.push(...resp.data);
-      hasMoreProducts = resp.has_more;
+      hasMoreProducts = resp.has_more && resp.data.length > 0;
       if (resp.data.length > 0) productCursor = resp.data[resp.data.length - 1].id;
+      productPages++;
     }
 
     // Same pattern for prices
     const prices: StripePrice[] = [];
     let hasMorePrices = true;
     let priceCursor: string | undefined;
-    while (hasMorePrices) {
+    let pricePages = 0;
+    while (hasMorePrices && pricePages < 50) {
       const resp = await stripe.prices.list({
         limit: 100,
         active: true,
         ...(priceCursor ? { starting_after: priceCursor } : {}),
       });
       prices.push(...resp.data);
-      hasMorePrices = resp.has_more;
+      hasMorePrices = resp.has_more && resp.data.length > 0;
       if (resp.data.length > 0) priceCursor = resp.data[resp.data.length - 1].id;
+      pricePages++;
     }
 
     // Build plan data from Stripe
@@ -572,7 +576,9 @@ function findPlanConflicts(planGroups: PlanData[][]): PlanConflict[] {
   for (const group of planGroups) {
     if (group.length < 2) continue;
 
-    const planName = group[0]!.planName;
+    // Use all unique plan names so compare_plan can match any variant
+    const allNames = [...new Set(group.map((p) => p.planName))];
+    const planName = allNames.join(" / ");
 
     // Check price mismatches
     const priceValues = group

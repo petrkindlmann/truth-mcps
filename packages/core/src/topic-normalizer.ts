@@ -37,14 +37,6 @@ export async function normalizeTopicsGlobally(
   // If there are very few unique topics already, normalization is unlikely to help
   if (uniqueTopics.length <= 2) return claims;
 
-  // Build claim list with index, source URL, text, and current topic
-  const claimSummaries = claims
-    .map(
-      (c, i) =>
-        `[${i}] source="${c.surfaceUrl}" type=${c.type} subject="${c.subject ?? ""}" text="${c.text}" currentTopic="${c.topic}"`,
-    )
-    .join("\n");
-
   // Cap prompt size — for very large claim sets, only send first 100
   const maxClaims = Math.min(claims.length, 100);
   const truncatedSummaries = claims

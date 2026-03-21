@@ -339,14 +339,44 @@ async function diffClaims(
         });
       }
     } else {
-      // Compare all claims in each group
+      // Compare claims in each group, tracking which after-claims were matched
+      const matchedAfterIndices = new Set<number>();
+
       for (const b of beforeClaims) {
-        // Find the most similar after-claim
-        const matchingAfter = afterClaims.find((a) => a.text === b.text);
-        if (!matchingAfter) {
-          // Text changed — collect for LLM classification
-          const bestMatch = afterClaims[0]!;
-          changedPairs.push({ topic, before: b, after: bestMatch });
+        const matchIdx = afterClaims.findIndex((a) => a.text === b.text);
+        if (matchIdx >= 0) {
+          matchedAfterIndices.add(matchIdx);
+          // Exact text match — unchanged, skip
+        } else {
+          // Text changed — find best unmatched after-claim for comparison
+          const unmatchedAfter = afterClaims.find(
+            (_, i) => !matchedAfterIndices.has(i),
+          );
+          if (unmatchedAfter) {
+            const unmatchedIdx = afterClaims.indexOf(unmatchedAfter);
+            matchedAfterIndices.add(unmatchedIdx);
+            changedPairs.push({ topic, before: b, after: unmatchedAfter });
+          } else {
+            // More before-claims than after-claims — this one was removed
+            changes.push({
+              topic,
+              type: "removed",
+              before: b,
+              explanation: `Claim "${b.text}" was removed.`,
+            });
+          }
+        }
+      }
+
+      // Any unmatched after-claims are newly added
+      for (let i = 0; i < afterClaims.length; i++) {
+        if (!matchedAfterIndices.has(i)) {
+          changes.push({
+            topic,
+            type: "added",
+            after: afterClaims[i]!,
+            explanation: `New claim "${afterClaims[i]!.text}" was added.`,
+          });
         }
       }
     }
